@@ -19,59 +19,65 @@
     margin: 0; padding: 16px 16px 90px 16px;
     min-height: 100vh; position: relative;
   }
-  .container { max-width: 1100px; margin: 0 auto; }
+  .container { max-width: 1200px; margin: 0 auto; }
   .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
   .city-controls { flex: 1; min-width: 280px; }
   .mode-btns { display: flex; gap: 8px; margin-bottom: 8px; }
   .mode-btn {
     background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.3);
-    border-radius: 8px; padding: 6px 12px; font-size: .9rem; cursor: pointer; flex: 1; transition: .2s;
+    border-radius: 8px; padding: 8px 14px; font-size: .95rem; cursor: pointer; flex: 1; transition: .2s;
   }
-  .mode-btn:hover { background: rgba(255,255,255,.08); }
+  .mode-btn:hover, .mode-btn:focus { background: rgba(255,255,255,.1); outline: 2px solid #FFC107; }
   .mode-btn.active { border-color: #FFC107; color: #FFC107; }
   .manual-box { display: flex; gap: 8px; flex-wrap: wrap; }
   .manual-box select {
     flex: 1; min-width: 140px; background: #0B1D2A; color: #fff;
-    border: 1px solid #FFC107; border-radius: 8px; padding: 6px; font-size: .95rem; cursor: pointer;
+    border: 1px solid #FFC107; border-radius: 8px; padding: 8px; font-size: 1rem; cursor: pointer;
   }
-  .gps-info { font-size: .85rem; color: #7fffd4; margin-top: 6px; }
+  .manual-box select:focus { outline: 2px solid #FFC107; }
+  .gps-info { font-size: .9rem; color: #7fffd4; margin-top: 6px; }
   .hidden { display: none !important; }
-  .city-label { font-size: 1.1rem; font-weight: bold; margin-top: 8px; }
-  .hmonth { color: #7fffd4; font-weight: bold; margin-top: 6px; font-size: 1rem; }
-  .dates { color: #ccc; font-size: .95rem; margin-top: 4px; }
+  .city-label { font-size: 1.2rem; font-weight: bold; margin-top: 8px; }
+  .hmonth { color: #7fffd4; font-weight: bold; margin-top: 6px; font-size: 1.05rem; }
+  .dates { color: #ccc; font-size: 1rem; margin-top: 4px; }
   .clock-wrap { text-align: left; }
-  .clock { color: #FFC107; font-size: 2rem; font-weight: bold; }
+  .clock { color: #FFC107; font-size: 2.2rem; font-weight: bold; user-select: none; }
   .ramadan-badge {
-    display: inline-block; margin-top: 4px; padding: 3px 10px;
-    background: rgba(0,255,136,.2); color: #7fffd4; border-radius: 20px; font-size: .85rem;
+    display: inline-block; margin-top: 4px; padding: 4px 12px;
+    background: rgba(0,255,136,.2); color: #7fffd4; border-radius: 20px; font-size: .9rem;
   }
-  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
-  .card { background: rgba(255,255,255,.08); border-radius: 12px; padding: 12px; text-align: center; }
-  .card .lbl { font-size: .9rem; color: #aaa; }
-  .card b { display: block; font-size: 1.6rem; color: #FFC107; margin-top: 6px; }
-  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
-  .box { margin-top: 12px; padding: 14px; border-radius: 12px; display: flex; gap: 10px; align-items: flex-start; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+  .card { background: rgba(255,255,255,.08); border-radius: 14px; padding: 14px; text-align: center; }
+  .card .lbl { font-size: 1rem; color: #bbb; }
+  .card b { display: block; font-size: 1.8rem; color: #FFC107; margin-top: 6px; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+  .box { margin-top: 14px; padding: 16px; border-radius: 14px; display: flex; gap: 12px; align-items: flex-start; }
   .wisdom { background: rgba(0,150,136,.2); }
   .hadith { background: rgba(255,193,7,.15); }
-  .box .icon { font-size: 1.4rem; }
+  .box .icon { font-size: 1.6rem; }
   .box .content { flex: 1; }
-  .lbl-sm { font-size: .8rem; color: #7fffd4; margin-bottom: 4px; }
+  .lbl-sm { font-size: .85rem; color: #7fffd4; margin-bottom: 4px; }
   .hadith .lbl-sm { color: #FFC107; }
-  .src { font-size: .8rem; color: #bbb; font-style: italic; margin-top: 4px; }
+  .src { font-size: .85rem; color: #bbb; font-style: italic; margin-top: 6px; }
   .footer {
     position: fixed; bottom: 0; left: 0; right: 0;
     background: linear-gradient(90deg, #0d2a3d, #123a52, #0d2a3d);
     border-top: 1px solid rgba(255,193,7,.4);
-    padding: 10px 14px; text-align: center; font-size: .85rem;
+    padding: 10px 14px; text-align: center; font-size: .9rem;
     color: #e0e0e0; z-index: 100; box-shadow: 0 -4px 14px rgba(0,0,0,.4);
   }
-  .footer .brand { color: #FFC107; font-weight: bold; display: block; margin-bottom: 2px; font-size: .95rem; }
+  .footer .brand { color: #FFC107; font-weight: bold; display: block; margin-bottom: 2px; font-size: 1rem; }
   .footer .phone { color: #7fffd4; direction: ltr; display: inline-block; }
   @media (max-width: 600px) {
     .grid, .row { grid-template-columns: repeat(2, 1fr); }
-    .clock { font-size: 1.6rem; }
-    .card b { font-size: 1.3rem; }
+    .clock { font-size: 1.7rem; }
+    .card b { font-size: 1.4rem; }
     body { padding-bottom: 110px; }
+  }
+  @media (min-width: 1200px) {
+    body { font-size: 18px; }
+    .card b { font-size: 2.2rem; }
+    .clock { font-size: 2.8rem; }
   }
 </style>
 </head>
@@ -89,7 +95,7 @@
         <select id="citySelect"></select>
       </div>
       <div id="gpsInfo" class="gps-info hidden"></div>
-      <div class="city-label" id="cityLabel"></div>
+      <div class="city-label" id="cityLabel">جاري التحميل...</div>
       <div class="hmonth" id="hmonth"></div>
       <div class="dates" id="dates"></div>
     </div>
@@ -281,7 +287,6 @@ const CITIES_BY_COUNTRY = {
   "Ethiopia":["Addis Ababa","Dire Dawa","Mekelle"]
 };
 
-// ==================== أسماء الشهور الهجرية ====================
 const HIJRI_MONTHS = {
   ar:["محرم","صفر","ربيع الأول","ربيع الآخر","جمادى الأولى","جمادى الآخرة","رجب","شعبان","رمضان","شوال","ذو القعدة","ذو الحجة"],
   en:["Muharram","Safar","Rabi' al-Awwal","Rabi' al-Thani","Jumada al-Ula","Jumada al-Akhirah","Rajab","Sha'ban","Ramadan","Shawwal","Dhu al-Qi'dah","Dhu al-Hijjah"],
@@ -299,7 +304,6 @@ const HIJRI_MONTHS = {
   ms:["Muharram","Safar","Rabiul Awal","Rabiul Akhir","Jumadil Awal","Jumadil Akhir","Rejab","Syaaban","Ramadan","Syawal","Zulkaedah","Zulhijah"]
 };
 
-// ==================== أسماء أيام الأسبوع ====================
 const WEEKDAYS = {
   ar:["الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"],
   en:["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],
@@ -317,7 +321,6 @@ const WEEKDAYS = {
   ms:["Ahad","Isnin","Selasa","Rabu","Khamis","Jumaat","Sabtu"]
 };
 
-// ==================== الترجمات ====================
 const I18N = {
   ar:{btnGps:"📍 استخدم موقعي",btnManual:"📋 اختيار يدوي",ramadanBadge:"رمضان مبارك",hikmaLbl:"حكمة اليوم",hadithLbl:"حديث اليوم",dedication:"إهداء من شركة صناع القرار لرقمنة الأعمال والذكاء الاصطناعي - Shloul Co.",phone:"+962 777613700",fajr:"الفجر",dhuhr:"الظهر",asr:"العصر",maghrib:"المغرب",isha:"العشاء",imsak:"الإمساك",iftar:"متبقي للإفطار",tarawih:"متبقي للتراويح",imsakCd:"متبقي للإمساك",hijriMonth:"الشهر الهجري",gpsLoading:"جارٍ تحديد موقعك...",gpsDone:"تم تحديد موقعك",gpsFail:"فشل تحديد الموقع، اختر يدويًا",gpsNoName:"تعذر معرفة اسم المدينة",gpsNotSupported:"GPS غير مدعوم",prophet:"قال ﷺ"},
   en:{btnGps:"📍 Use my location",btnManual:"📋 Manual select",ramadanBadge:"Ramadan Mubarak",hikmaLbl:"Daily Wisdom",hadithLbl:"Hadith of the Day",dedication:"A dedication from Shloul Co. - Decision Makers for Business Digitization & AI",phone:"+962 777613700",fajr:"Fajr",dhuhr:"Dhuhr",asr:"Asr",maghrib:"Maghrib",isha:"Isha",imsak:"Imsak",iftar:"Iftar in",tarawih:"Tarawih in",imsakCd:"Imsak in",hijriMonth:"Hijri Month",gpsLoading:"Locating you...",gpsDone:"Location detected",gpsFail:"Location failed, select manually",gpsNoName:"Could not get city name",gpsNotSupported:"GPS not supported",prophet:"The Prophet ﷺ said"},
@@ -349,7 +352,7 @@ function applyLanguage(lang){
   document.getElementById("ramadanBadge").textContent = T("ramadanBadge");
 }
 
-// ==================== الحِكم (كل اللغات) ====================
+// ==================== الحِكم ====================
 const hikam = {
   ar:["من صبر ظفر، ومن زرع حصد.","خير الكلام ما قل ودل.","اتقِ الله حيثما كنت.","الدال على الخير كفاعله.","من لا يشكر الناس لا يشكر الله.","الصبر مفتاح الفرج.","ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة.","المؤمن القوي خير وأحب إلى الله من المؤمن الضعيف.","احرص على ما ينفعك واستعن بالله.","من حسن إسلام المرء تركه ما لا يعنيه.","لا يؤمن أحدكم حتى يحب لأخيه ما يحب لنفسه.","الطهور شطر الإيمان.","الكلمة الطيبة صدقة.","تبسمك في وجه أخيك صدقة.","من كان يؤمن بالله واليوم الآخر فليقل خيرًا أو ليصمت.","المسلم من سلم المسلمون من لسانه ويده.","لا تغضب.","من غشنا فليس منا.","من سلك طريقًا يلتمس فيه علمًا سهل الله له طريقًا إلى الجنة.","والله في عون العبد ما كان العبد في عون أخيه.","أحب الأعمال إلى الله أدومها وإن قل.","اتقوا النار ولو بشق تمرة.","من صام رمضان إيمانًا واحتسابًا غُفر له ما تقدم من ذنبه.","من قام رمضان إيمانًا واحتسابًا غُفر له ما تقدم من ذنبه.","الصيام جُنة.","للصائم فرحتان: فرحة عند فطره وفرحة عند لقاء ربه.","من يرد الله به خيرًا يفقهه في الدين."],
   en:["Patience leads to victory.","Less is more in speech.","Fear Allah wherever you are.","The one who guides to good is like the doer.","Whoever is not grateful to people is not grateful to Allah.","Patience is the key to relief.","Our Lord, give us good in this world and the Hereafter.","The strong believer is better and more beloved to Allah.","Seek what benefits you and rely on Allah.","Part of a man's good Islam is leaving what does not concern him.","None of you believes until he loves for his brother what he loves for himself.","Purity is half of faith.","A good word is charity.","Your smile to your brother is charity.","Whoever believes in Allah and the Last Day, let him speak good or remain silent.","The Muslim is one whose tongue and hand other Muslims are safe from.","Do not get angry.","Whoever deceives us is not one of us.","Whoever takes a path seeking knowledge, Allah makes a path to Paradise easy for him.","Allah is in the help of the servant as long as the servant helps his brother.","The most beloved deeds to Allah are the most consistent, even if small.","Fear the Fire, even with half a date.","Whoever fasts Ramadan with faith and hope, his past sins are forgiven.","Whoever stands in prayer during Ramadan with faith, his past sins are forgiven.","Fasting is a shield.","The fasting person has two joys: at iftar and upon meeting his Lord.","Whoever Allah wishes good for, He gives him understanding in religion."],
@@ -367,7 +370,7 @@ const hikam = {
   ms:["Kesabaran membawa kemenangan.","Sedikit berkata lebih baik.","Takutlah kepada Allah di mana pun kamu berada.","Yang menunjukkan kebaikan seperti yang melakukannya.","Yang tidak bersyukur kepada manusia tidak bersyukur kepada Allah.","Kesabaran adalah kunci kelapangan.","Ya Tuhan kami, berilah kami kebaikan di dunia dan akhirat.","Mukmin yang kuat lebih baik dan lebih dicintai Allah.","Carilah yang bermanfaat bagimu dan bertawakallah kepada Allah.","Sebahagian baiknya Islam seseorang ialah meninggalkan yang tidak bermanfaat baginya.","Tidak beriman salah seorang dari kalian sehingga mencintai saudaranya seperti mencintai dirinya sendiri.","Kesucian adalah separuh daripada iman.","Perkataan yang baik adalah sedekah.","Senyumanmu kepada saudaramu adalah sedekah.","Sesiapa beriman kepada Allah dan hari akhirat, hendaklah berkata baik atau diam.","Muslim ialah orang yang lidah dan tangannya membuat muslim lain aman.","Jangan marah.","Sesiapa yang menipu kami bukan daripada golongan kami.","Sesiapa menempuh jalan mencari ilmu, Allah mudahkan jalannya ke syurga.","Allah menolong hamba selama hamba menolong saudaranya.","Amalan yang paling dicintai Allah adalah yang paling konsisten walaupun sedikit.","Takutlah api neraka walaupun dengan separuh tamar.","Sesiapa berpuasa Ramadan dengan iman dan harapan, dosa-dosanya yang lalu diampuni.","Sesiapa menghidupkan malam Ramadan dengan iman, dosa-dosanya yang lalu diampuni.","Puasa adalah perisai.","Orang yang berpuasa mempunyai dua kegembiraan: ketika berbuka dan ketika bertemu Tuhannya.","Sesiapa yang Allah kehendaki kebaikan, Dia memberinya kefahaman agama."]
 };
 
-// ==================== الأحاديث (كل اللغات) ====================
+// ==================== الأحاديث ====================
 const hadiths = {
   ar:[{t:"إنما الأعمال بالنيات، وإنما لكل امرئ ما نوى.",s:"رواه البخاري ومسلم"},{t:"من كان يؤمن بالله واليوم الآخر فليقل خيرًا أو ليصمت.",s:"رواه البخاري ومسلم"},{t:"لا يؤمن أحدكم حتى يحب لأخيه ما يحب لنفسه.",s:"رواه البخاري ومسلم"},{t:"المسلم من سلم المسلمون من لسانه ويده.",s:"رواه البخاري ومسلم"},{t:"من غشنا فليس منا.",s:"رواه مسلم"},{t:"من صام رمضان إيمانًا واحتسابًا غُفر له ما تقدم من ذنبه.",s:"رواه البخاري ومسلم"},{t:"من قام رمضان إيمانًا واحتسابًا غُفر له ما تقدم من ذنبه.",s:"رواه البخاري ومسلم"},{t:"الصيام جُنة، فإذا كان يوم صوم أحدكم فلا يرفث ولا يصخب.",s:"رواه البخاري ومسلم"},{t:"للصائم فرحتان: فرحة عند فطره، وفرحة عند لقاء ربه.",s:"رواه البخاري ومسلم"},{t:"من سلك طريقًا يلتمس فيه علمًا سهل الله له طريقًا إلى الجنة.",s:"رواه مسلم"},{t:"والله في عون العبد ما كان العبد في عون أخيه.",s:"رواه مسلم"},{t:"أحب الأعمال إلى الله أدومها وإن قل.",s:"رواه البخاري ومسلم"},{t:"الكلمة الطيبة صدقة.",s:"رواه البخاري ومسلم"},{t:"اتقوا النار ولو بشق تمرة.",s:"رواه البخاري ومسلم"},{t:"لا تغضب.",s:"رواه البخاري"},{t:"الطهور شطر الإيمان.",s:"رواه مسلم"},{t:"المؤمن القوي خير وأحب إلى الله من المؤمن الضعيف.",s:"رواه مسلم"},{t:"من يرد الله به خيرًا يفقهه في الدين.",s:"رواه البخاري ومسلم"},{t:"كلمتان خفيفتان على اللسان، ثقيلتان في الميزان.",s:"رواه البخاري ومسلم"},{t:"سبحان الله وبحمده، سبحان الله العظيم.",s:"رواه البخاري ومسلم"}],
   en:[{t:"Actions are judged by intentions, and each person will have what he intended.",s:"Bukhari & Muslim"},{t:"Whoever believes in Allah and the Last Day, let him speak good or remain silent.",s:"Bukhari & Muslim"},{t:"None of you truly believes until he loves for his brother what he loves for himself.",s:"Bukhari & Muslim"},{t:"The Muslim is the one from whose tongue and hand other Muslims are safe.",s:"Bukhari & Muslim"},{t:"Whoever deceives us is not one of us.",s:"Muslim"},{t:"Whoever fasts Ramadan with faith and hope, his past sins are forgiven.",s:"Bukhari & Muslim"},{t:"Whoever stands in prayer during Ramadan with faith, his past sins are forgiven.",s:"Bukhari & Muslim"},{t:"Fasting is a shield; when one of you is fasting, let him not speak obscenely or act foolishly.",s:"Bukhari & Muslim"},{t:"The fasting person has two joys: one at iftar and one upon meeting his Lord.",s:"Bukhari & Muslim"},{t:"Whoever takes a path seeking knowledge, Allah makes a path to Paradise easy for him.",s:"Muslim"},{t:"Allah is in the help of the servant as long as the servant helps his brother.",s:"Muslim"},{t:"The most beloved deeds to Allah are the most consistent, even if small.",s:"Bukhari & Muslim"},{t:"A good word is charity.",s:"Bukhari & Muslim"},{t:"Fear the Fire, even with half a date.",s:"Bukhari & Muslim"},{t:"Do not get angry.",s:"Bukhari"},{t:"Purity is half of faith.",s:"Muslim"},{t:"The strong believer is better and more beloved to Allah than the weak believer.",s:"Muslim"},{t:"Whoever Allah wishes good for, He gives him understanding in religion.",s:"Bukhari & Muslim"},{t:"Two words light on the tongue, heavy on the scale.",s:"Bukhari & Muslim"},{t:"Glory be to Allah and praise Him, Glory be to Allah the Almighty.",s:"Bukhari & Muslim"}],
@@ -386,12 +389,27 @@ const hadiths = {
 };
 
 // ==================== الحالة ====================
-let selectedCountry = localStorage.getItem("country") || "Saudi Arabia";
-let selectedCity = localStorage.getItem("city") || "الرياض";
+let selectedCountry = localStorage.getItem("country") || "Jordan";
+let selectedCity = localStorage.getItem("city") || "عمّان";
 let useGps = localStorage.getItem("useGps") === "true";
 let lat = localStorage.getItem("lat") ? parseFloat(localStorage.getItem("lat")) : null;
 let lng = localStorage.getItem("lng") ? parseFloat(localStorage.getItem("lng")) : null;
 let times = {};
+let lastHijri = null;
+
+// ==================== حساب الهجري محلياً ====================
+function toHijriLocal(date) {
+  try {
+    const fmt = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
+      day: 'numeric', month: 'numeric', year: 'numeric'
+    });
+    const parts = fmt.formatToParts(date);
+    const get = t => parseInt(parts.find(p => p.type === t)?.value || '0', 10);
+    return { day: get('day'), month: get('month'), year: get('year') };
+  } catch (e) {
+    return { day: 1, month: 1, year: 1447 };
+  }
+}
 
 // ==================== القوائم ====================
 const countrySel = document.getElementById("countrySelect");
@@ -430,8 +448,7 @@ function updateLanguageByCountry() {
   const lang = (COUNTRIES[selectedCountry] && COUNTRIES[selectedCountry].lang) || "en";
   applyLanguage(lang);
   loadHikmaHadith();
-  // إعادة عرض التاريخ عند تغيير اللغة
-  if (Object.keys(times).length) renderDate();
+  renderDate();
 }
 
 // ==================== الأحداث ====================
@@ -490,7 +507,7 @@ function loadByGps() {
         countryEn.toLowerCase() === k.toLowerCase() ||
         countryEn.toLowerCase().includes(COUNTRIES[k].ar)
       );
-      selectedCountry = matched || "Saudi Arabia";
+      selectedCountry = matched || "Jordan";
       info.textContent = `${T("gpsDone")}: ${selectedCity} - ${COUNTRIES[selectedCountry].ar}`;
     } catch (e) { info.textContent = T("gpsNoName"); }
     updateLanguageByCountry();
@@ -506,72 +523,104 @@ async function loadByCoords() {
   try {
     const r = await fetch(`https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lng}&method=4`);
     const d = await r.json(); applyData(d);
-  } catch (e) { console.error(e); }
+  } catch (e) { console.error("خطأ:", e); }
 }
 
 async function loadByCity() {
   try {
-    const r = await fetch(`https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(selectedCity)}&country=${encodeURIComponent(selectedCountry)}&method=4`);
-    const d = await r.json(); applyData(d);
-  } catch (e) { console.error(e); }
+    const url = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(selectedCity)}&country=${encodeURIComponent(selectedCountry)}&method=4`;
+    const r = await fetch(url);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    applyData(d);
+  } catch (e) {
+    console.error("فشل الجلب:", e);
+    document.getElementById("prayers").innerHTML = `<div style="color:#ff6b6b;padding:10px;">تعذر جلب البيانات</div>`;
+  }
 }
 
 // ==================== تطبيق البيانات ====================
-let lastHijri = null;
 function applyData(d) {
+  if (!d || !d.data || !d.data.timings) return;
   times = d.data.timings;
-  lastHijri = d.data.date.hijri;
-  renderDate();
 
-  const isRamadan = parseInt(lastHijri.month.number, 10) === 9;
+  // حساب التاريخ الهجري محلياً من تاريخ الجهاز
+  const h = toHijriLocal(new Date());
+  const monthName = (HIJRI_MONTHS.ar[h.month - 1]) || "";
+  lastHijri = {
+    day: String(h.day),
+    month: { number: String(h.month), ar: monthName },
+    year: String(h.year)
+  };
+
+  const isRamadan = h.month === 9;
+
   document.getElementById("ramadanBadge").classList.toggle("hidden", !isRamadan);
   document.getElementById("counters").classList.toggle("hidden", !isRamadan);
+  document.getElementById("ramadanBadge").textContent = T("ramadanBadge");
 
   document.getElementById("prayers").innerHTML =
     ['Fajr','Dhuhr','Asr','Maghrib','Isha','Imsak'].map(k => {
       const lbl = {Fajr:T("fajr"),Dhuhr:T("dhuhr"),Asr:T("asr"),Maghrib:T("maghrib"),Isha:T("isha"),Imsak:T("imsak")}[k];
-      return `<div class="card"><div class="lbl">${lbl}</div><b>${times[k]}</b></div>`;
+      return `<div class="card"><div class="lbl">${lbl}</div><b>${times[k] || "--:--"}</b></div>`;
     }).join('');
 
   document.getElementById("cityLabel").textContent =
     `${selectedCity} - ${COUNTRIES[selectedCountry].ar}`;
+
+  renderDate();
   loadHikmaHadith();
+  updateCounters();
 }
 
-// ==================== التاريخ (ميلادي + هجري + يوم + شهر) ====================
+// ==================== التاريخ ====================
 function renderDate() {
   if (!lastHijri) return;
-  const now = new Date();
-  const monthNum = parseInt(lastHijri.month.number, 10); // 1..12
-  const monthName = (HIJRI_MONTHS[currentLang] || HIJRI_MONTHS.en)[monthNum - 1];
-  const weekday = (WEEKDAYS[currentLang] || WEEKDAYS.en)[now.getDay()];
-  const greg = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()}`;
+  try {
+    const now = new Date();
+    const monthNum = parseInt(lastHijri.month.number, 10);
+    const monthName = (HIJRI_MONTHS[currentLang] || HIJRI_MONTHS.ar)[monthNum - 1] || lastHijri.month.ar;
+    const weekday = (WEEKDAYS[currentLang] || WEEKDAYS.ar)[now.getDay()];
+    const greg = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()}`;
 
-  document.getElementById("hmonth").textContent = `${T("hijriMonth")}: ${monthName}`;
-  document.getElementById("dates").textContent =
-    `${weekday}  |  ${greg}  |  ${lastHijri.day} ${monthName} ${lastHijri.year} ${currentLang === "ar" ? "هـ" : "AH"}`;
+    document.getElementById("hmonth").textContent = `${T("hijriMonth")}: ${monthName}`;
+    document.getElementById("dates").textContent =
+      `${weekday}  |  ${greg}  |  ${lastHijri.day} ${monthName} ${lastHijri.year} ${currentLang === "ar" ? "هـ" : "AH"}`;
+  } catch (e) { console.warn("خطأ تاريخ:", e); }
 }
 
 // ==================== الحكمة والحديث ====================
 function dayOfYear() {
-  const n = new Date();
-  return Math.floor((n - new Date(n.getFullYear(), 0, 0)) / 86400000);
+  try {
+    const n = new Date();
+    return Math.floor((n - new Date(n.getFullYear(), 0, 0)) / 86400000);
+  } catch (e) { return 0; }
 }
 function loadHikmaHadith() {
-  const i = dayOfYear();
-  const hkList = hikam[currentLang] || hikam.en;
-  const hdList = hadiths[currentLang] || hadiths.en;
-  document.getElementById("hikma").textContent = hkList[i % hkList.length];
-  const h = hdList[i % hdList.length];
-  document.getElementById("hadith").textContent = `${T("prophet")}: «${h.t}»`;
-  document.getElementById("hsrc").textContent = h.s;
+  try {
+    const i = dayOfYear();
+    const hkList = hikam[currentLang] || hikam.ar;
+    const hdList = hadiths[currentLang] || hadiths.ar;
+    document.getElementById("hikma").textContent = hkList[i % hkList.length] || "";
+    const h = hdList[i % hdList.length];
+    if (h) {
+      document.getElementById("hadith").textContent = `${T("prophet")}: «${h.t}»`;
+      document.getElementById("hsrc").textContent = h.s;
+    }
+  } catch (e) { console.warn("خطأ حكمة:", e); }
 }
 
 // ==================== العدادات ====================
-function toDate(t) { const [h,m]=t.split(':'); const n=new Date(); n.setHours(h,m,0,0); return n; }
+function toDate(t) {
+  const [h,m] = t.split(':');
+  const n = new Date();
+  n.setHours(h, m, 0, 0);
+  return n;
+}
 function cd(t) {
   if (!times[t]) return '--:--:--';
-  let n = new Date(); let d = toDate(times[t]);
+  let n = new Date();
+  let d = toDate(times[t]);
   if (d < n) d.setDate(d.getDate() + 1);
   const s = Math.floor((d - n)/1000);
   const h = String(Math.floor(s/3600)).padStart(2,'0');
@@ -580,17 +629,20 @@ function cd(t) {
   return `${h}:${m}:${x}`;
 }
 
+function updateCounters() {
+  const counters = document.getElementById("counters");
+  if (!counters || counters.classList.contains("hidden")) return;
+  counters.innerHTML = `
+    <div class="card"><div class="lbl">${T("iftar")}</div><b>${cd('Maghrib')}</b></div>
+    <div class="card"><div class="lbl">${T("tarawih")}</div><b>${cd('Isha')}</b></div>
+    <div class="card"><div class="lbl">${T("imsakCd")}</div><b>${cd('Fajr')}</b></div>`;
+}
+
 setInterval(() => {
   const n = new Date();
   document.getElementById("clock").textContent =
     n.toLocaleTimeString(currentLang === "ar" ? 'ar-EG' : currentLang);
-  const counters = document.getElementById("counters");
-  if (!counters.classList.contains("hidden")) {
-    counters.innerHTML = `
-      <div class="card"><div class="lbl">${T("iftar")}</div><b>${cd('Maghrib')}</b></div>
-      <div class="card"><div class="lbl">${T("tarawih")}</div><b>${cd('Isha')}</b></div>
-      <div class="card"><div class="lbl">${T("imsakCd")}</div><b>${cd('Fajr')}</b></div>`;
-  }
+  updateCounters();
 }, 1000);
 
 // ==================== التشغيل ====================
