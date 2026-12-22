@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#FFC107">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prayer Times | مواقيت الصلاة</title>
+<style>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./service-worker.js');
+  }
+</script>
+  * { box-sizing: border-box; }
+  body {
+    background: #0B1D2A; color: #fff;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    margin: 0; padding: 16px 16px 90px 16px;
+    min-height: 100vh; position: relative;
+  }
+  .container { max-width: 1200px; margin: 0 auto; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .city-controls { flex: 1; min-width: 280px; }
+  .mode-btns { display: flex; gap: 8px; margin-bottom: 8px; }
+  .mode-btn {
+    background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.3);
+    border-radius: 8px; padding: 8px 14px; font-size: .95rem; cursor: pointer; flex: 1; transition: .2s;
+  }
+  .mode-btn:hover, .mode-btn:focus { background: rgba(255,255,255,.1); outline: 2px solid #FFC107; }
+  .mode-btn.active { border-color: #FFC107; color: #FFC107; }
+  .manual-box { display: flex; gap: 8px; flex-wrap: wrap; }
+  .manual-box select {
+    flex: 1; min-width: 140px; background: #0B1D2A; color: #fff;
+    border: 1px solid #FFC107; border-radius: 8px; padding: 8px; font-size: 1rem; cursor: pointer;
+  }
+  .manual-box select:focus { outline: 2px solid #FFC107; }
+  .gps-info { font-size: .9rem; color: #7fffd4; margin-top: 6px; }
+  .hidden { display: none !important; }
+  .city-label { font-size: 1.2rem; font-weight: bold; margin-top: 8px; }
+  .hmonth { color: #7fffd4; font-weight: bold; margin-top: 6px; font-size: 1.05rem; }
+  .dates { color: #ccc; font-size: 1rem; margin-top: 4px; }
+  .clock-wrap { text-align: left; }
+  .clock { color: #FFC107; font-size: 2.2rem; font-weight: bold; user-select: none; }
+  .ramadan-badge {
+    display: inline-block; margin-top: 4px; padding: 4px 12px;
+    background: rgba(0,255,136,.2); color: #7fffd4; border-radius: 20px; font-size: .9rem;
+  }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+  .card { background: rgba(255,255,255,.08); border-radius: 14px; padding: 14px; text-align: center; }
+  .card .lbl { font-size: 1rem; color: #bbb; }
+  .card b { display: block; font-size: 1.8rem; color: #FFC107; margin-top: 6px; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+  .box { margin-top: 14px; padding: 16px; border-radius: 14px; display: flex; gap: 12px; align-items: flex-start; }
+  .wisdom { background: rgba(0,150,136,.2); }
+  .hadith { background: rgba(255,193,7,.15); }
+  .box .icon { font-size: 1.6rem; }
+  .box .content { flex: 1; }
+  .lbl-sm { font-size: .85rem; color: #7fffd4; margin-bottom: 4px; }
+  .hadith .lbl-sm { color: #FFC107; }
+  .src { font-size: .85rem; color: #bbb; font-style: italic; margin-top: 6px; }
+  .footer {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(90deg, #0d2a3d, #123a52, #0d2a3d);
+    border-top: 1px solid rgba(255,193,7,.4);
+    padding: 10px 14px; text-align: center; font-size: .9rem;
+    color: #e0e0e0; z-index: 100; box-shadow: 0 -4px 14px rgba(0,0,0,.4);
+  }
+  .footer .brand { color: #FFC107; font-weight: bold; display: block; margin-bottom: 2px; font-size: 1rem; }
+  .footer .phone { color: #7fffd4; direction: ltr; display: inline-block; }
+  @media (max-width: 600px) {
+    .grid, .row { grid-template-columns: repeat(2, 1fr); }
+    .clock { font-size: 1.7rem; }
+    .card b { font-size: 1.4rem; }
+    body { padding-bottom: 110px; }
+  }
+  @media (min-width: 1200px) {
+    body { font-size: 18px; }
+    .card b { font-size: 2.2rem; }
+    .clock { font-size: 2.8rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="top">
+    <div class="city-controls">
+      <div class="mode-btns">
+        <button id="btnGps" class="mode-btn" data-i18n="btnGps">📍 استخدم موقعي</button>
+        <button id="btnManual" class="mode-btn" data-i18n="btnManual">📋 اختيار يدوي</button>
+      </div>
+      <div id="manualBox" class="manual-box">
+        <select id="countrySelect"></select>
+        <select id="citySelect"></select>
+      </div>
+      <div id="gpsInfo" class="gps-info hidden"></div>
+      <div class="city-label" id="cityLabel">جاري التحميل...</div>
+      <div class="hmonth" id="hmonth"></div>
+      <div class="dates" id="dates"></div>
+    </div>
+    <div class="clock-wrap">
+      <div class="clock" id="clock"></div>
+      <div id="ramadanBadge" class="ramadan-badge hidden" data-i18n="ramadanBadge">رمضان مبارك</div>
+    </div>
+  </div>
+
+  <div class="grid" id="prayers"></div>
+  <div class="row" id="counters"></div>
+
+  <div class="box wisdom">
+    <div class="icon">💡</div>
+    <div class="content">
+      <div class="lbl-sm" data-i18n="hikmaLbl">حكمة اليوم</div>
+      <div id="hikma"></div>
+    </div>
+  </div>
+
+  <div class="box hadith">
+    <div class="icon">📖</div>
+    <div class="content">
+      <div class="lbl-sm" data-i18n="hadithLbl">حديث اليوم</div>
+      <div id="hadith"></div>
+      <div class="src" id="hsrc"></div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <span class="brand" data-i18n="dedication">
+    إهداء من شركة صناع القرار لرقمنة الأعمال والذكاء الاصطناعي - Shloul Co.
+  </span>
+  <span class="phone" data-i18n="phone">+962 777613700</span>
+</div>
+
+<script>
+// ==================== الدول ====================
+const COUNTRIES = {
+  "Saudi Arabia":{ar:"السعودية",lang:"ar"},"Egypt":{ar:"مصر",lang:"ar"},
+  "Jordan":{ar:"الأردن",lang:"ar"},"United Arab Emirates":{ar:"الإمارات",lang:"ar"},
+  "Qatar":{ar:"قطر",lang:"ar"},"Kuwait":{ar:"الكويت",lang:"ar"},
+  "Bahrain":{ar:"البحرين",lang:"ar"},"Oman":{ar:"عُمان",lang:"ar"},
+  "Iraq":{ar:"العراق",lang:"ar"},"Lebanon":{ar:"لبنان",lang:"ar"},
+  "Syria":{ar:"سوريا",lang:"ar"},"Yemen":{ar:"اليمن",lang:"ar"},
+  "Palestine":{ar:"فلسطين",lang:"ar"},"Sudan":{ar:"السودان",lang:"ar"},
+  "Tunisia":{ar:"تونس",lang:"ar"},"Algeria":{ar:"الجزائر",lang:"ar"},
+  "Morocco":{ar:"المغرب",lang:"ar"},"Libya":{ar:"ليبيا",lang:"ar"},
+  "Mauritania":{ar:"موريتانيا",lang:"ar"},"Somalia":{ar:"الصومال",lang:"ar"},
+  "Djibouti":{ar:"جيبوتي",lang:"ar"},"Comoros":{ar:"جزر القمر",lang:"ar"},
+  "United Kingdom":{ar:"المملكة المتحدة",lang:"en"},"Ireland":{ar:"أيرلندا",lang:"en"},
+  "France":{ar:"فرنسا",lang:"fr"},"Germany":{ar:"ألمانيا",lang:"de"},
+  "Spain":{ar:"إسبانيا",lang:"es"},"Italy":{ar:"إيطاليا",lang:"it"},
+  "Portugal":{ar:"البرتغال",lang:"pt"},"Netherlands":{ar:"هولندا",lang:"nl"},
+  "Belgium":{ar:"بلجيكا",lang:"nl"},"Switzerland":{ar:"سويسرا",lang:"de"},
+  "Austria":{ar:"النمسا",lang:"de"},"Sweden":{ar:"السويد",lang:"sv"},
+  "Norway":{ar:"النرويج",lang:"no"},"Denmark":{ar:"الدنمارك",lang:"da"},
+  "Finland":{ar:"فنلندا",lang:"fi"},"Poland":{ar:"بولندا",lang:"pl"},
+  "Czech Republic":{ar:"التشيك",lang:"cs"},"Hungary":{ar:"المجر",lang:"hu"},
+  "Romania":{ar:"رومانيا",lang:"ro"},"Bulgaria":{ar:"بلغاريا",lang:"bg"},
+  "Greece":{ar:"اليونان",lang:"el"},"Turkey":{ar:"تركيا",lang:"tr"},
+  "Russia":{ar:"روسيا",lang:"ru"},"Ukraine":{ar:"أوكرانيا",lang:"uk"},
+  "Croatia":{ar:"كرواتيا",lang:"hr"},"Serbia":{ar:"صربيا",lang:"sr"},
+  "Slovakia":{ar:"سلوفاكيا",lang:"sk"},"Slovenia":{ar:"سلوفينيا",lang:"sl"},
+  "Lithuania":{ar:"ليتوانيا",lang:"lt"},"Latvia":{ar:"لاتفيا",lang:"lv"},
+  "Estonia":{ar:"إستونيا",lang:"et"},"Iceland":{ar:"آيسلندا",lang:"is"},
+  "Luxembourg":{ar:"لوكسمبورغ",lang:"fr"},"Malta":{ar:"مالطا",lang:"mt"},
+  "Cyprus":{ar:"قبرص",lang:"el"},"Albania":{ar:"ألبانيا",lang:"sq"},
+  "United States":{ar:"الولايات المتحدة",lang:"en"},"Canada":{ar:"كندا",lang:"en"},
+  "Mexico":{ar:"المكسيك",lang:"es"},"Cuba":{ar:"كوبا",lang:"es"},
+  "Dominican Republic":{ar:"الدومينيكان",lang:"es"},"Guatemala":{ar:"غواتيمالا",lang:"es"},
+  "Honduras":{ar:"هندوراس",lang:"es"},"El Salvador":{ar:"السلفادور",lang:"es"},
+  "Nicaragua":{ar:"نيكاراغوا",lang:"es"},"Costa Rica":{ar:"كوستاريكا",lang:"es"},
+  "Panama":{ar:"بنما",lang:"es"},"Jamaica":{ar:"جامايكا",lang:"en"},
+  "Haiti":{ar:"هايتي",lang:"fr"},"Bahamas":{ar:"الباهاما",lang:"en"},
+  "Trinidad and Tobago":{ar:"ترينيداد وتوباغو",lang:"en"},
+  "Brazil":{ar:"البرازيل",lang:"pt"},"Argentina":{ar:"الأرجنتين",lang:"es"},
+  "Chile":{ar:"تشيلي",lang:"es"},"Colombia":{ar:"كولومبيا",lang:"es"},
+  "Peru":{ar:"بيرو",lang:"es"},"Venezuela":{ar:"فنزويلا",lang:"es"},
+  "Ecuador":{ar:"الإكوادور",lang:"es"},"Bolivia":{ar:"بوليفيا",lang:"es"},
+  "Paraguay":{ar:"باراغواي",lang:"es"},"Uruguay":{ar:"أوروغواي",lang:"es"},
+  "Guyana":{ar:"غيانا",lang:"en"},"Suriname":{ar:"سورينام",lang:"nl"},
+  "China":{ar:"الصين",lang:"zh"},"Japan":{ar:"اليابان",lang:"ja"},
+  "South Korea":{ar:"كوريا الجنوبية",lang:"ko"},"North Korea":{ar:"كوريا الشمالية",lang:"ko"},
+  "India":{ar:"الهند",lang:"hi"},"Pakistan":{ar:"باكستان",lang:"ur"},
+  "Bangladesh":{ar:"بنغلاديش",lang:"bn"},"Afghanistan":{ar:"أفغانستان",lang:"fa"},
+  "Iran":{ar:"إيران",lang:"fa"},"Indonesia":{ar:"إندونيسيا",lang:"id"},
+  "Malaysia":{ar:"ماليزيا",lang:"ms"},"Thailand":{ar:"تايلاند",lang:"th"},
+  "Vietnam":{ar:"فيتنام",lang:"vi"},"Philippines":{ar:"الفلبين",lang:"tl"},
+  "Myanmar":{ar:"ميانمار",lang:"my"},"Cambodia":{ar:"كمبوديا",lang:"km"},
+  "Laos":{ar:"لاوس",lang:"lo"},"Singapore":{ar:"سنغافورة",lang:"en"},
+  "Sri Lanka":{ar:"سريلانكا",lang:"si"},"Nepal":{ar:"نيبال",lang:"ne"},
+  "Bhutan":{ar:"بوتان",lang:"dz"},"Mongolia":{ar:"منغوليا",lang:"mn"},
+  "Kazakhstan":{ar:"كازاخستان",lang:"kk"},"Uzbekistan":{ar:"أوزبكستان",lang:"uz"},
+  "Turkmenistan":{ar:"تركمانستان",lang:"tk"},"Kyrgyzstan":{ar:"قيرغيزستان",lang:"ky"},
+  "Tajikistan":{ar:"طاجيكستان",lang:"tg"},"Azerbaijan":{ar:"أذربيجان",lang:"az"},
+  "Armenia":{ar:"أرمينيا",lang:"hy"},"Georgia":{ar:"جورجيا",lang:"ka"},
+  "Brunei":{ar:"بروناي",lang:"ms"},"Maldives":{ar:"المالديف",lang:"dv"},
+  "Australia":{ar:"أستراليا",lang:"en"},"New Zealand":{ar:"نيوزيلندا",lang:"en"},
+  "Fiji":{ar:"فيجي",lang:"en"},"Papua New Guinea":{ar:"بابوا غينيا الجديدة",lang:"en"},
+  "Samoa":{ar:"ساموا",lang:"en"},"Tonga":{ar:"تونغا",lang:"en"},
+  "Solomon Islands":{ar:"جزر سليمان",lang:"en"},"Vanuatu":{ar:"فانواتو",lang:"en"},
+  "Nigeria":{ar:"نيجيريا",lang:"en"},"Kenya":{ar:"كينيا",lang:"en"},
+  "South Africa":{ar:"جنوب أفريقيا",lang:"en"},"Ethiopia":{ar:"إثيوبيا",lang:"am"},
+  "Ghana":{ar:"غانا",lang:"en"},"Tanzania":{ar:"تنزانيا",lang:"en"},
+  "Uganda":{ar:"أوغندا",lang:"en"},"Senegal":{ar:"السنغال",lang:"fr"},
+  "Mali":{ar:"مالي",lang:"fr"},"Niger":{ar:"النيجر",lang:"fr"},
+  "Chad":{ar:"تشاد",lang:"fr"},"Cameroon":{ar:"الكاميرون",lang:"fr"},
+  "Ivory Coast":{ar:"ساحل العاج",lang:"fr"},"Burkina Faso":{ar:"بوركينا فاسو",lang:"fr"},
+  "Madagascar":{ar:"مدغشقر",lang:"mg"},"Mozambique":{ar:"موزمبيق",lang:"pt"},
+  "Angola":{ar:"أنغولا",lang:"pt"},"Zimbabwe":{ar:"زيمبابوي",lang:"en"},
+  "Zambia":{ar:"زامبيا",lang:"en"},"Rwanda":{ar:"رواندا",lang:"rw"},
+  "Congo":{ar:"الكونغو",lang:"fr"},"DR Congo":{ar:"الكونغو الديمقراطية",lang:"fr"},
+  "Gabon":{ar:"الغابون",lang:"fr"},"Botswana":{ar:"بوتسوانا",lang:"en"},
+  "Namibia":{ar:"ناميبيا",lang:"en"},"Malawi":{ar:"مالاوي",lang:"en"}
+};
+
+const CITIES_BY_COUNTRY = {
+  "Saudi Arabia":["الرياض","مكة المكرمة","المدينة المنورة","جدة","الدمام"],
+  "Egypt":["القاهرة","الإسكندرية","الجيزة","المنصورة","أسوان"],
+  "Jordan":["عمّان","إربد","الزرقاء","العقبة","السلط"],
+  "United Arab Emirates":["دبي","أبوظبي","الشارقة","العين","عجمان"],
+  "Qatar":["الدوحة","الريان","الوكرة","الخور"],
+  "Kuwait":["الكويت","حولي","السالمية","الفروانية"],
+  "Bahrain":["المنامة","المحرق","الرفاع"],
+  "Oman":["مسقط","صلالة","صحار","نزوى"],
+  "Iraq":["بغداد","البصرة","الموصل","أربيل","النجف"],
+  "Lebanon":["بيروت","طرابلس","صيدا","صور"],
+  "Syria":["دمشق","حلب","حمص","اللاذقية"],
+  "Yemen":["صنعاء","عدن","تعز","الحديدة"],
+  "Palestine":["القدس","غزة","رام الله","نابلس","الخليل"],
+  "Sudan":["الخرطوم","أم درمان","بورتسودان"],
+  "Tunisia":["تونس","صفاقس","سوسة","القيروان"],
+  "Algeria":["الجزائر","وهران","قسنطينة","عنابة"],
+  "Morocco":["الرباط","الدار البيضاء","مراكش","فاس"],
+  "Libya":["طرابلس","بنغازي","مصراتة"],
+  "United Kingdom":["London","Birmingham","Manchester","Glasgow"],
+  "Ireland":["Dublin","Cork","Galway"],
+  "France":["Paris","Marseille","Lyon","Toulouse"],
+  "Germany":["Berlin","Munich","Hamburg","Frankfurt"],
+  "Spain":["Madrid","Barcelona","Valencia","Seville"],
+  "Italy":["Rome","Milan","Naples","Turin"],
+  "Portugal":["Lisbon","Porto","Coimbra"],
+  "Netherlands":["Amsterdam","Rotterdam","The Hague"],
+  "Belgium":["Brussels","Antwerp","Ghent"],
+  "Switzerland":["Zurich","Geneva","Bern"],
+  "Austria":["Vienna","Graz","Salzburg"],
+  "Sweden":["Stockholm","Gothenburg","Malmo"],
+  "Norway":["Oslo","Bergen","Trondheim"],
+  "Denmark":["Copenhagen","Aarhus","Odense"],
+  "Finland":["Helsinki","Tampere","Turku"],
+  "Poland":["Warsaw","Krakow","Gdansk"],
+  "Czech Republic":["Prague","Brno","Ostrava"],
+  "Hungary":["Budapest","Debrecen","Szeged"],
+  "Romania":["Bucharest","Cluj-Napoca","Timisoara"],
+  "Bulgaria":["Sofia","Plovdiv","Varna"],
+  "Greece":["Athens","Thessaloniki","Patras"],
+  "Turkey":["إستانبول","أنقرة","إزمير","بورصة"],
+  "Russia":["Moscow","Saint Petersburg","Kazan"],
+  "Ukraine":["Kyiv","Kharkiv","Odesa"],
+  "United States":["New York","Los Angeles","Chicago","Houston","Miami","Washington"],
+  "Canada":["Toronto","Montreal","Vancouver","Calgary","Ottawa"],
+  "Mexico":["Mexico City","Guadalajara","Monterrey"],
+  "Brazil":["Sao Paulo","Rio de Janeiro","Brasilia"],
+  "Argentina":["Buenos Aires","Cordoba","Rosario"],
+  "Chile":["Santiago","Valparaiso","Concepcion"],
+  "Colombia":["Bogota","Medellin","Cali"],
+  "Peru":["Lima","Arequipa","Cusco"],
+  "China":["Beijing","Shanghai","Guangzhou","Shenzhen"],
+  "Japan":["Tokyo","Osaka","Kyoto","Nagoya"],
+  "South Korea":["Seoul","Busan","Incheon"],
+  "India":["New Delhi","Mumbai","Bangalore","Hyderabad"],
+  "Pakistan":["Karachi","Lahore","Islamabad","Peshawar"],
+  "Bangladesh":["Dhaka","Chittagong","Sylhet"],
+  "Afghanistan":["Kabul","Herat","Kandahar"],
+  "Iran":["Tehran","Mashhad","Isfahan"],
+  "Indonesia":["Jakarta","Surabaya","Bandung","Medan"],
+  "Malaysia":["Kuala Lumpur","Penang","Johor Bahru"],
+  "Thailand":["Bangkok","Chiang Mai","Phuket"],
+  "Vietnam":["Hanoi","Ho Chi Minh City","Da Nang"],
+  "Philippines":["Manila","Cebu","Davao"],
+  "Singapore":["Singapore"],
+  "Australia":["Sydney","Melbourne","Brisbane","Perth"],
+  "New Zealand":["Auckland","Wellington","Christchurch"],
+  "Nigeria":["Lagos","Abuja","Kano"],
+  "Kenya":["Nairobi","Mombasa","Kisumu"],
+  "South Africa":["Johannesburg","Cape Town","Durban"],
+  "Ethiopia":["Addis Ababa","Dire Dawa","Mekelle"]
+};
+
+const HIJRI_MONTHS = {
+  ar:["محرم","صفر","ربيع الأول","ربيع الآخر","جمادى الأولى","جمادى الآخرة","رجب","شعبان","رمضان","شوال","ذو القعدة","ذو الحجة"],
+  en:["Muharram","Safar","Rabi' al-Awwal","Rabi' al-Thani","Jumada al-Ula","Jumada al-Akhirah","Rajab","Sha'ban","Ramadan","Shawwal","Dhu al-Qi'dah","Dhu al-Hijjah"],
+  fr:["Mouharram","Safar","Rabi al-Awwal","Rabi al-Thani","Joumada al-Oula","Joumada al-Akhira","Rajab","Cha'ban","Ramadan","Chawwal","Dhou al-Qi'da","Dhou al-Hijja"],
+  de:["Muharram","Safar","Rabi al-Awwal","Rabi al-Thani","Dschumada al-Ula","Dschumada al-Achira","Radschab","Scha'ban","Ramadan","Schawwal","Dhu al-Qi'da","Dhu al-Hiddscha"],
+  es:["Muharram","Safar","Rabi al-Awwal","Rabi al-Thani","Yumada al-Ula","Yumada al-Ajira","Rajab","Sha'ban","Ramadán","Shawwal","Dhu al-Qi'dah","Dhu al-Hiyya"],
+  tr:["Muharrem","Safer","Rebiülevvel","Rebiülahir","Cemaziyelevvel","Cemaziyelahir","Recep","Şaban","Ramazan","Şevval","Zilkade","Zilhicce"],
+  ru:["Мухаррам","Сафар","Раби аль-Авваль","Раби ас-Сани","Джумада аль-Уля","Джумада ас-Сания","Раджаб","Шаабан","Рамадан","Шавваль","Зуль-Каада","Зуль-Хиджа"],
+  zh:["穆哈兰姆","色法尔","赖比尔·敖外鲁","赖比尔·阿色尼","主马达·敖外鲁","主马达·阿色尼","赖哲卜","舍尔邦","赖买丹","闪瓦鲁","都尔喀尔德","都尔黑哲"],
+  ja:["ムハッラム","サファル","ラビー・アル＝アウワル","ラビー・アッ＝サーニー","ジュマーダー・アル＝ウーラー","ジュマーダー・アル＝アーヒラ","ラジャブ","シャアバーン","ラマダーン","シャウワール","ズル・カイダ","ズル・ヒッジャ"],
+  ko:["무하람","사파르","라비 알아왈","라비 앗사니","주마다 알아울라","주마다 알아히라","라자브","샤아반","라마단","샤왈","둘카다","둘히자"],
+  hi:["मुहर्रम","सफ़र","रबी अल-अव्वल","रबी अल-सानी","जुमादा अल-उला","जुमादा अल-आखिरा","रजब","शाबान","रमज़ान","शव्वाल","ज़ुल क़ादा","ज़ुल हिज्जा"],
+  ur:["محرم","صفر","ربیع الاول","ربیع الثانی","جمادی الاولی","جمادی الثانیہ","رجب","شعبان","رمضان","شوال","ذوالقعدہ","ذوالحجہ"],
+  id:["Muharram","Safar","Rabiul Awal","Rabiul Akhir","Jumadil Awal","Jumadil Akhir","Rajab","Syaban","Ramadan","Syawal","Zulkaidah","Zulhijah"],
+  ms:["Muharram","Safar","Rabiul Awal","Rabiul Akhir","Jumadil Awal","Jumadil Akhir","Rejab","Syaaban","Ramadan","Syawal","Zulkaedah","Zulhijah"]
+};
+
+const WEEKDAYS = {
+  ar:["الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"],
+  en:["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],
+  fr:["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"],
+  de:["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"],
+  es:["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"],
+  tr:["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"],
+  ru:["Воскресенье","Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"],
+  zh:["星期日","星期一","星期二","星期三","星期四","星期五","星期六"],
+  ja:["日曜日","月曜日","火曜日","水曜日","木曜日","金曜日","土曜日"],
+  ko:["일요일","월요일","화요일","수요일","목요일","금요일","토요일"],
+  hi:["रविवार","सोमवार","मंगलवार","बुधवार","गुरुवार","शुक्रवार","शनिवार"],
+  ur:["اتوار","پیر","منگل","بدھ","جمعرات","جمعہ","ہفتہ"],
+  id:["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"],
+  ms:["Ahad","Isnin","Selasa","Rabu","Khamis","Jumaat","Sabtu"]
+};
+
+const I18N = {
+  ar:{btnGps:"📍 استخدم موقعي",btnManual:"📋 اختيار يدوي",ramadanBadge:"رمضان مبارك",hikmaLbl:"حكمة اليوم",hadithLbl:"حديث اليوم",dedication:"إهداء من شركة صناع القرار لرقمنة الأعمال والذكاء الاصطناعي - Shloul Co.",phone:"+962 777613700",fajr:"الفجر",dhuhr:"الظهر",asr:"العصر",maghrib:"المغرب",isha:"العشاء",imsak:"الإمساك",iftar:"متبقي للإفطار",tarawih:"متبقي للتراويح",imsakCd:"متبقي للإمساك",hijriMonth:"الشهر الهجري",gpsLoading:"جارٍ تحديد موقعك...",gpsDone:"تم تحديد موقعك",gpsFail:"فشل تحديد الموقع، اختر يدويًا",gpsNoName:"تعذر معرفة اسم المدينة",gpsNotSupported:"GPS غير مدعوم",prophet:"قال ﷺ"},
+  en:{btnGps:"📍 Use my location",btnManual:"📋 Manual select",ramadanBadge:"Ramadan Mubarak",hikmaLbl:"Daily Wisdom",hadithLbl:"Hadith of the Day",dedication:"A dedication from Shloul Co. - Decision Makers for Business Digitization & AI",phone:"+962 777613700",fajr:"Fajr",dhuhr:"Dhuhr",asr:"Asr",maghrib:"Maghrib",isha:"Isha",imsak:"Imsak",iftar:"Iftar in",tarawih:"Tarawih in",imsakCd:"Imsak in",hijriMonth:"Hijri Month",gpsLoading:"Locating you...",gpsDone:"Location detected",gpsFail:"Location failed, select manually",gpsNoName:"Could not get city name",gpsNotSupported:"GPS not supported",prophet:"The Prophet ﷺ said"},
+  fr:{btnGps:"📍 Utiliser ma position",btnManual:"📋 Sélection manuelle",ramadanBadge:"Ramadan Mubarak",hikmaLbl:"Sagesse du jour",hadithLbl:"Hadith du jour",dedication:"Dédié par Shloul Co. - Décideurs en numérisation et IA",phone:"+962 777613700",fajr:"Fajr",dhuhr:"Dhuhr",asr:"Asr",maghrib:"Maghrib",isha:"Isha",imsak:"Imsak",iftar:"Iftar dans",tarawih:"Tarawih dans",imsakCd:"Imsak dans",hijriMonth:"Mois Hégirien",gpsLoading:"Localisation...",gpsDone:"Position détectée",gpsFail:"Échec, sélectionnez manuellement",gpsNoName:"Ville introuvable",gpsNotSupported:"GPS non supporté",prophet:"Le Prophète ﷺ a dit"},
+  de:{btnGps:"📍 Meinen Standort nutzen",btnManual:"📋 Manuelle Auswahl",ramadanBadge:"Ramadan Mubarak",hikmaLbl:"Tagesweisheit",hadithLbl:"Hadith des Tages",dedication:"Gewidmet von Shloul Co. - Entscheider für Digitalisierung & KI",phone:"+962 777613700",fajr:"Fajr",dhuhr:"Dhuhr",asr:"Asr",maghrib:"Maghrib",isha:"Isha",imsak:"Imsak",iftar:"Iftar in",tarawih:"Tarawih in",imsakCd:"Imsak in",hijriMonth:"Hijri-Monat",gpsLoading:"Standort wird ermittelt...",gpsDone:"Standort erkannt",gpsFail:"Fehlgeschlagen, manuell wählen",gpsNoName:"Stadt nicht erkannt",gpsNotSupported:"GPS nicht unterstützt",prophet:"Der Prophet ﷺ sagte"},
+  es:{btnGps:"📍 Usar mi ubicación",btnManual:"📋 Selección manual",ramadanBadge:"Ramadán Mubarak",hikmaLbl:"Sabiduría del día",hadithLbl:"Hadiz del día",dedication:"Dedicado por Shloul Co. - Decisores en digitalización e IA",phone:"+962 777613700",fajr:"Fajr",dhuhr:"Dhuhr",asr:"Asr",maghrib:"Maghrib",isha:"Isha",imsak:"Imsak",iftar:"Iftar en",tarawih:"Tarawih en",imsakCd:"Imsak en",hijriMonth:"Mes Hiyri",gpsLoading:"Localizando...",gpsDone:"Ubicación detectada",gpsFail:"Falló, seleccione manualmente",gpsNoName:"Ciudad no encontrada",gpsNotSupported:"GPS no soportado",prophet:"El Profeta ﷺ dijo"},
+  tr:{btnGps:"📍 Konumumu kullan",btnManual:"📋 Manuel seçim",ramadanBadge:"Ramazan Mübarek",hikmaLbl:"Günün Hikmeti",hadithLbl:"Günün Hadisi",dedication:"Shloul Co. - İş Dijitalleştirme ve Yapay Zeka karar vericilerinden ithaf",phone:"+962 777613700",fajr:"İmsak",dhuhr:"Öğle",asr:"İkindi",maghrib:"Akşam",isha:"Yatsı",imsak:"İmsak",iftar:"İftara kalan",tarawih:"Teravih'e kalan",imsakCd:"İmsaka kalan",hijriMonth:"Hicri Ay",gpsLoading:"Konum belirleniyor...",gpsDone:"Konum belirlendi",gpsFail:"Başarısız, manuel seçin",gpsNoName:"Şehir bulunamadı",gpsNotSupported:"GPS desteklenmiyor",prophet:"Peygamber ﷺ buyurdu"},
+  ru:{btnGps:"📍 Использовать моё местоположение",btnManual:"📋 Ручной выбор",ramadanBadge:"Рамадан Мубарак",hikmaLbl:"Мудрость дня",hadithLbl:"Хадис дня",dedication:"Посвящение от Shloul Co. - Лидеры цифровизации и ИИ",phone:"+962 777613700",fajr:"Фаджр",dhuhr:"Зухр",asr:"Аср",maghrib:"Магриб",isha:"Иша",imsak:"Имсак",iftar:"Ифтар через",tarawih:"Таравих через",imsakCd:"Имсак через",hijriMonth:"Хиджри месяц",gpsLoading:"Определение местоположения...",gpsDone:"Местоположение определено",gpsFail:"Ошибка, выберите вручную",gpsNoName:"Город не найден",gpsNotSupported:"GPS не поддерживается",prophet:"Пророк ﷺ сказал"},
+  zh:{btnGps:"📍 使用我的位置",btnManual:"📋 手动选择",ramadanBadge:"斋月吉庆",hikmaLbl:"每日智慧",hadithLbl:"每日圣训",dedication:"Shloul Co. 敬赠 - 商业数字化与人工智能决策者",phone:"+962 777613700",fajr:"晨礼",dhuhr:"晌礼",asr:"晡礼",maghrib:"昏礼",isha:"宵礼",imsak:"封斋",iftar:"开斋倒计时",tarawih:"间歇拜倒计时",imsakCd:"封斋倒计时",hijriMonth:"伊斯兰历月",gpsLoading:"正在定位...",gpsDone:"已定位",gpsFail:"定位失败，请手动选择",gpsNoName:"无法识别城市",gpsNotSupported:"不支持GPS",prophet:"先知 ﷺ 说"},
+  ja:{btnGps:"📍 現在地を使用",btnManual:"📋 手動選択",ramadanBadge:"ラマダン・ムバラク",hikmaLbl:"今日の知恵",hadithLbl:"今日のハディース",dedication:"Shloul Co. より捧ぐ - ビジネスDXとAIの意思決定者",phone:"+962 777613700",fajr:"ファジュル",dhuhr:"ズフル",asr:"アスル",maghrib:"マグリブ",isha:"イシャ",imsak:"イムサーク",iftar:"イフタールまで",tarawih:"タラウィーフまで",imsakCd:"イムサークまで",hijriMonth:"ヒジュラ月",gpsLoading:"位置情報を取得中...",gpsDone:"位置を取得しました",gpsFail:"失敗、手動で選択してください",gpsNoName:"都市名が取得できません",gpsNotSupported:"GPS非対応",prophet:"預言者 ﷺ は言われた"},
+  ko:{btnGps:"📍 내 위치 사용",btnManual:"📋 수동 선택",ramadanBadge:"라마단 무바라크",hikmaLbl:"오늘의 지혜",hadithLbl:"오늘의 하디스",dedication:"Shloul Co. 제공 - 비즈니스 디지털화 및 AI 의사결정자",phone:"+962 777613700",fajr:"파즈르",dhuhr:"주흐르",asr:"아스르",maghrib:"마그립",isha:"이샤",imsak:"임삭",iftar:"이프타르까지",tarawih:"타라위까지",imsakCd:"임삭까지",hijriMonth:"히즈리 월",gpsLoading:"위치 확인 중...",gpsDone:"위치 확인됨",gpsFail:"실패, 수동 선택",gpsNoName:"도시를 찾을 수 없음",gpsNotSupported:"GPS 미지원",prophet:"예언자 ﷺ께서 말씀하셨다"},
+  hi:{btnGps:"📍 मेरा स्थान उपयोग करें",btnManual:"📋 मैनुअल चयन",ramadanBadge:"रमज़ान मुबारक",hikmaLbl:"आज की बुद्धि",hadithLbl:"आज का हदीस",dedication:"Shloul Co. द्वारा समर्पित - व्यवसाय डिजिटलीकरण और AI निर्णयकर्ता",phone:"+962 777613700",fajr:"फज्र",dhuhr:"ज़ुहर",asr:"अस्र",maghrib:"मग़रिब",isha:"इशा",imsak:"इमसाक",iftar:"इफ्तार में",tarawih:"तरावीह में",imsakCd:"इमसाक में",hijriMonth:"हिजरी माह",gpsLoading:"स्थान खोज रहे हैं...",gpsDone:"स्थान मिला",gpsFail:"विफल, मैनुअल चुनें",gpsNoName:"शहर नहीं मिला",gpsNotSupported:"GPS समर्थित नहीं",prophet:"नबी ﷺ ने कहा"},
+  ur:{btnGps:"📍 میرا مقام استعمال کریں",btnManual:"📋 دستی انتخاب",ramadanBadge:"رمضان مبارک",hikmaLbl:"آج کی حکمت",hadithLbl:"آج کی حدیث",dedication:"Shloul Co. کی طرف سے اہداف - کاروباری ڈیجیٹلائزیشن اور AI",phone:"+962 777613700",fajr:"فجر",dhuhr:"ظہر",asr:"عصر",maghrib:"مغرب",isha:"عشاء",imsak:"امساک",iftar:"افطار میں",tarawih:"تراویح میں",imsakCd:"امساک میں",hijriMonth:"ہجری مہینہ",gpsLoading:"مقام تلاش...",gpsDone:"مقام مل گیا",gpsFail:"ناکام، دستی منتخب کریں",gpsNoName:"شہر نہیں ملا",gpsNotSupported:"GPS معاون نہیں",prophet:"نبی ﷺ نے فرمایا"},
+  id:{btnGps:"📍 Gunakan lokasi saya",btnManual:"📋 Pilih manual",ramadanBadge:"Ramadan Mubarak",hikmaLbl:"Hikmah Hari Ini",hadithLbl:"Hadis Hari Ini",dedication:"Didedikasikan oleh Shloul Co. - Pembuat Keputusan Digitalisasi & AI",phone:"+962 777613700",fajr:"Subuh",dhuhr:"Zuhur",asr:"Asar",maghrib:"Maghrib",isha:"Isya",imsak:"Imsak",iftar:"Berbuka dalam",tarawih:"Tarawih dalam",imsakCd:"Imsak dalam",hijriMonth:"Bulan Hijriah",gpsLoading:"Mencari lokasi...",gpsDone:"Lokasi ditemukan",gpsFail:"Gagal, pilih manual",gpsNoName:"Nama kota tidak dikenali",gpsNotSupported:"GPS tidak didukung",prophet:"Nabi ﷺ bersabda"},
+  ms:{btnGps:"📍 Guna lokasi saya",btnManual:"📋 Pilih manual",ramadanBadge:"Ramadan Mubarak",hikmaLbl:"Hikmah Hari Ini",hadithLbl:"Hadis Hari Ini",dedication:"Didedikasikan oleh Shloul Co. - Pembuat Keputusan Digitalisasi & AI",phone:"+962 777613700",fajr:"Subuh",dhuhr:"Zohor",asr:"Asar",maghrib:"Maghrib",isha:"Isyak",imsak:"Imsak",iftar:"Berbuka dalam",tarawih:"Tarawih dalam",imsakCd:"Imsak dalam",hijriMonth:"Bulan Hijri",gpsLoading:"Mengesan lokasi...",gpsDone:"Lokasi dikesan",gpsFail:"Gagal, pilih manual",gpsNoName:"Nama bandar tidak dikenali",gpsNotSupported:"GPS tidak disokong",prophet:"Nabi ﷺ bersabda"}
+};
+
+let currentLang = "ar";
+function T(k){ return (I18N[currentLang] && I18N[currentLang][k]) || I18N.ar[k] || k; }
+function applyLanguage(lang){
+  currentLang = I18N[lang] ? lang : "en";
+  document.documentElement.lang = currentLang;
+  document.documentElement.dir = (currentLang === "ar" || currentLang === "ur" || currentLang === "fa") ? "rtl" : "ltr";
+  document.querySelectorAll("[data-i18n]").forEach(el=>{
+    el.textContent = T(el.getAttribute("data-i18n"));
+  });
+  document.getElementById("btnGps").textContent = T("btnGps");
+  document.getElementById("btnManual").textContent = T("btnManual");
+  document.getElementById("ramadanBadge").textContent = T("ramadanBadge");
+}
+
+// ==================== الحِكم ====================
+const hikam = {
+  ar:["من صبر ظفر، ومن زرع حصد.","خير الكلام ما قل ودل.","اتقِ الله حيثما كنت.","الدال على الخير كفاعله.","من لا يشكر الناس لا يشكر الله.","الصبر مفتاح الفرج.","ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة.","المؤمن القوي خير وأحب إلى الله من المؤمن الضعيف.","احرص على ما ينفعك واستعن بالله.","من حسن إسلام المرء تركه ما لا يعنيه.","لا يؤمن أحدكم حتى يحب لأخيه ما يحب لنفسه.","الطهور شطر الإيمان.","الكلمة الطيبة صدقة.","تبسمك في وجه أخيك صدقة.","من كان يؤمن بالله واليوم الآخر فليقل خيرًا أو ليصمت.","المسلم من سلم المسلمون من لسانه ويده.","لا تغضب.","من غشنا فليس منا.","من سلك طريقًا يلتمس فيه علمًا سهل الله له طريقًا إلى الجنة.","والله في عون العبد ما كان العبد في عون أخيه.","أحب الأعمال إلى الله أدومها وإن قل.","اتقوا النار ولو بشق تمرة.","من صام رمضان إيمانًا واحتسابًا غُفر له ما تقدم من ذنبه.","من قام رمضان إيمانًا واحتسابًا غُفر له ما تقدم من ذنبه.","الصيام جُنة.","للصائم فرحتان: فرحة عند فطره وفرحة عند لقاء ربه.","من يرد الله به خيرًا يفقهه في الدين."],
+  en:["Patience leads to victory.","Less is more in speech.","Fear Allah wherever you are.","The one who guides to good is like the doer.","Whoever is not grateful to people is not grateful to Allah.","Patience is the key to relief.","Our Lord, give us good in this world and the Hereafter.","The strong believer is better and more beloved to Allah.","Seek what benefits you and rely on Allah.","Part of a man's good Islam is leaving what does not concern him.","None of you believes until he loves for his brother what he loves for himself.","Purity is half of faith.","A good word is charity.","Your smile to your brother is charity.","Whoever believes in Allah and the Last Day, let him speak good or remain silent.","The Muslim is one whose tongue and hand other Muslims are safe from.","Do not get angry.","Whoever deceives us is not one of us.","Whoever takes a path seeking knowledge, Allah makes a path to Paradise easy for him.","Allah is in the help of the servant as long as the servant helps his brother.","The most beloved deeds to Allah are the most consistent, even if small.","Fear the Fire, even with half a date.","Whoever fasts Ramadan with faith and hope, his past sins are forgiven.","Whoever stands in prayer during Ramadan with faith, his past sins are forgiven.","Fasting is a shield.","The fasting person has two joys: at iftar and upon meeting his Lord.","Whoever Allah wishes good for, He gives him understanding in religion."],
+  fr:["La patience mène à la victoire.","Moins on parle, mieux on se porte.","Crains Allah où que tu sois.","Celui qui guide vers le bien est comme celui qui le fait.","Qui n'est pas reconnaissant envers les gens ne l'est pas envers Allah.","La patience est la clé du soulagement.","Seigneur, donne-nous le bien ici-bas et dans l'au-delà.","Le croyant fort est meilleur et plus aimé d'Allah.","Cherche ce qui te profite et appuie-toi sur Allah.","Fait partie du bon islam de l'homme de délaisser ce qui ne le concerne pas.","Aucun de vous ne croit vraiment jusqu'à aimer pour son frère ce qu'il aime pour lui-même.","La pureté est la moitié de la foi.","Une bonne parole est une charité.","Ton sourire à ton frère est une charité.","Que celui qui croit en Allah et au Jour dernier parle bien ou se taise.","Le musulman est celui dont les autres musulmans sont à l'abri de sa langue et de sa main.","Ne te mets pas en colère.","Celui qui nous trompe n'est pas des nôtres.","Celui qui emprunte un chemin pour acquérir un savoir, Allah lui facilite un chemin vers le Paradis.","Allah aide le serviteur tant que le serviteur aide son frère.","Les actes les plus aimés d'Allah sont les plus réguliers, même s'ils sont petits.","Craignez le Feu, ne serait-ce qu'avec un demi-datte.","Celui qui jeûne Ramadan avec foi et espoir, ses péchés passés sont pardonnés.","Celui qui prie la nuit de Ramadan avec foi, ses péchés passés sont pardonnés.","Le jeûne est un bouclier.","Le jeûneur a deux joies : à l'iftar et à la rencontre de son Seigneur.","Celui à qui Allah veut du bien, Il lui donne la compréhension de la religion."],
+  de:["Geduld führt zum Erfolg.","Weniger reden ist mehr.","Fürchte Allah, wo du auch bist.","Wer zum Guten führt, ist wie der Täter.","Wer den Menschen nicht dankt, dankt Allah nicht.","Geduld ist der Schlüssel zur Erleichterung.","Unser Herr, gib uns Gutes in dieser und der jenseitigen Welt.","Der starke Gläubige ist besser und Allah lieber.","Strebe nach dem, was dir nützt, und vertraue auf Allah.","Zum guten Islam gehört, das zu lassen, was einen nichts angeht.","Keiner von euch glaubt, bis er für seinen Bruder liebt, was er für sich liebt.","Reinheit ist die Hälfte des Glaubens.","Ein gutes Wort ist eine Spende.","Dein Lächeln für deinen Bruder ist eine Spende.","Wer an Allah und den Jüngsten Tag glaubt, soll Gutes sagen oder schweigen.","Der Muslim ist der, vor dessen Zunge und Hand die Muslime sicher sind.","Werde nicht zornig.","Wer uns täuscht, gehört nicht zu uns.","Wer einen Weg sucht, um Wissen zu erlangen, dem erleichtert Allah einen Weg ins Paradies.","Allah hilft dem Diener, solange der Diener seinem Bruder hilft.","Die beliebtesten Taten bei Allah sind die beständigsten, auch wenn sie klein sind.","Fürchtet das Feuer, und sei es mit einer halben Dattel.","Wer Ramadan im Glauben und in Hoffnung fastet, dem werden seine Sünden vergeben.","Wer Ramadan im Glauben im Gebet steht, dem werden seine Sünden vergeben.","Fasten ist ein Schild.","Der Fastende hat zwei Freuden: beim Iftar und bei der Begegnung mit seinem Herrn.","Wem Allah Gutes will, dem gibt Er Verständnis in der Religion."],
+  es:["La paciencia lleva a la victoria.","Menos es más al hablar.","Teme a Allah donde quiera que estés.","Quien guía al bien es como quien lo hace.","Quien no agradece a la gente no agradece a Allah.","La paciencia es la llave del alivio.","Señor, danos el bien en esta vida y en la otra.","El creyente fuerte es mejor y más amado por Allah.","Busca lo que te beneficia y confía en Allah.","Parte del buen Islam del hombre es dejar lo que no le concierne.","Ninguno de ustedes cree hasta que ama para su hermano lo que ama para sí mismo.","La pureza es la mitad de la fe.","Una buena palabra es caridad.","Tu sonrisa a tu hermano es caridad.","Quien cree en Allah y en el Último Día, que hable bien o calle.","El musulmán es aquel de cuya lengua y mano los musulmanes están a salvo.","No te enojes.","Quien nos engaña no es de los nuestros.","Quien recorre un camino buscando conocimiento, Allah le facilita un camino al Paraíso.","Allah ayuda al siervo mientras el siervo ayuda a su hermano.","Las obras más amadas por Allah son las más constantes, aunque sean pequeñas.","Temed el Fuego, aunque sea con medio dátil.","Quien ayuna Ramadán con fe y esperanza, sus pecados pasados son perdonados.","Quien reza de noche en Ramadán con fe, sus pecados pasados son perdonados.","El ayuno es un escudo.","El ayunante tiene dos alegrías: al iftar y al encontrarse con su Señor.","A quien Allah desea el bien, le da comprensión en la religión."],
+  tr:["Sabır zafer getirir.","Az konuşmak daha hayırlıdır.","Nerede olursan ol Allah'tan kork.","Hayra vesile olan, yapan gibidir.","İnsanlara teşekkür etmeyen, Allah'a da şükretmez.","Sabır ferahlığın anahtarıdır.","Rabbimiz, bize dünyada da ahirette de iyilik ver.","Güçlü mümin, Allah katında daha hayırlı ve sevimlidir.","Sana fayda veren şeyi ara ve Allah'a tevekkül et.","Kişinin Müslümanlığının güzelliği, kendisini ilgilendirmeyen şeyi terk etmesidir.","Hiçbiriniz, kardeşi için kendisi için sevdiğini sevmedikçe iman etmiş olmaz.","Temizlik imanın yarısıdır.","Güzel söz sadakadır.","Kardeşine gülümsemen sadakadır.","Allah'a ve ahiret gününe iman eden ya hayır söylesin ya sussun.","Müslüman, dilinden ve elinden diğer Müslümanların güvende olduğu kimsedir.","Öfkelenme.","Bizi aldatan bizden değildir.","İlim öğrenmek için bir yola giren kimseye Allah cennete giden bir yol kolaylaştırır.","Kul, kardeşinin yardımında olduğu sürece Allah da kulun yardımındadır.","Allah katında en sevimli amel, az da olsa devamlı olanıdır.","Yarım hurmayla da olsa ateşten korunun.","Kim inanarak ve sevabını umarak Ramazan orucunu tutarsa geçmiş günahları bağışlanır.","Kim inanarak ve sevabını umarak Ramazan gecelerini ihya ederse geçmiş günahları bağışlanır.","Oruç bir kalkandır.","Oruçlunun iki sevinci vardır: iftar anında ve Rabbine kavuştuğunda.","Allah kime hayır dilerse onu dinde fakih kılar."],
+  ru:["Терпение ведёт к победе.","Меньше слов — больше пользы.","Бойся Аллаха, где бы ты ни был.","Указывающий на благое подобен делающему.","Кто не благодарен людям, не благодарен Аллаху.","Терпение — ключ к облегчению.","Господь наш, даруй нам благо в этом мире и в Последней жизни.","Сильный верующий лучше и любимее для Аллаха.","Стремись к тому, что приносит тебе пользу, и уповай на Аллаха.","Часть хорошего Ислама человека — оставить то, что его не касается.","Никто из вас не уверует, пока не полюбит для брата своего то же, что любит для себя.","Чистота — половина веры.","Доброе слово — милостыня.","Твоя улыбка брату — милостыня.","Кто верует в Аллаха и в Последний день, пусть говорит благое или молчит.","Мусульманин — тот, от языка и руки которого в безопасности другие мусульмане.","Не гневайся.","Кто обманывает нас, не из нас.","Кто идёт по пути в поисках знания, тому Аллах облегчает путь в Рай.","Аллах помогает рабу, пока раб помогает своему брату.","Самые любимые дела для Аллаха — самые постоянные, даже если они малы.","Бойтесь Огня, хотя бы половинкой финика.","Кто постится в Рамадан с верой и надеждой, тому прощаются прошлые грехи.","Кто выстаивает молитвы в Рамадан с верой, тому прощаются прошлые грехи.","Пост — щит.","У постящегося две радости: при ифтаре и при встрече с Господом.","Кому Аллах желает блага, тому Он даёт понимание религии."],
+  zh:["忍耐带来胜利。","言简意赅。","无论身在何处，都要敬畏真主。","引导人行善者如同行善者。","不感谢人者不感谢真主。","忍耐是解脱的钥匙。","我们的主啊，求你在今世和后世赐我们美好。","坚强的信士在真主看来更好、更受喜爱。","追求对你有益的事，并托靠真主。","一个人良好的伊斯兰修养之一是舍弃与他无关的事。","你们中任何人都不算真正信仰，直到他为兄弟喜爱自己所喜爱之事。","洁净是信仰的一半。","善言是施舍。","你对兄弟的微笑是施舍。","信真主和末日者，当说善言或保持沉默。","穆斯林是其他穆斯林从其言语和手中得到平安的人。","不要发怒。","欺骗我们者不属于我们。","为求学而踏上一条路者，真主为其铺平通往天堂之路。","真主帮助仆人，只要仆人帮助他的兄弟。","真主最喜爱的功修是持之以恒的，即使很少。","你们当以半颗椰枣防备火狱。","以信仰和祈求回赐封斋月者，其过往罪过已被饶恕。","以信仰和祈求礼斋月夜间拜者，其过往罪过已被饶恕。","斋戒是一面盾牌。","斋戒者有两次喜悦：开斋时和见到其主时。","真主欲赐福谁，便使其精通宗教。"],
+  ja:["忍耐は勝利をもたらす。","言葉は少ないほど良い。","どこにいてもアッラーを畏れよ。","善へ導く者は行う者と同じである。","人に感謝しない者はアッラーに感謝しない。","忍耐は安らぎの鍵である。","主よ、現世と来世で善を授けてください。","強い信者はアッラーの御許でより良く、より愛される。","自分に益することを求め、アッラーに依託せよ。","ムスリムの信仰の美しさの一部は、自分に関係のないことを捨てることである。","兄弟のために自分の好むものを好むまで、誰も真の信仰者ではない。","清浄は信仰の半分である。","善い言葉は施しである。","兄弟への微笑みは施しである。","アッラーと最後の日を信じる者は、善いことを言うか沈黙せよ。","ムスリムとは、その舌と手から他のムスリムが安全である者である。","怒ってはならない。","我々を欺く者は我々の一員ではない。","知識を求めて道を歩む者に、アッラーは楽園への道を容易にする。","アッラーは、僕が兄弟を助ける限り、その僕を助ける。","アッラーに最も愛される行いは、少なくても継続するものである。","半分のナツメヤシでも火獄から身を守れ。","信仰と望みをもってラマダンを断食する者、過去の罪は赦される。","信仰をもってラマダンの夜を礼拝する者、過去の罪は赦される。","断食は盾である。","断食する者には二つの喜びがある：開斎の時と主に会う時。","アッラーが善を望む者に、宗教の理解を与える。"],
+  ko:["인내는 승리를 가져온다.","말은 적을수록 좋다.","어디에 있든 알라를 두려워하라.","선으로 인도하는 자는 행하는 자와 같다.","사람에게 감사하지 않는 자는 알라에게 감사하지 않는다.","인내는 안도의 열쇠다.","우리 주님, 현세와 내세의 선을 주소서.","강한 신자는 알라 앞에서 더 좋고 더 사랑받는다.","네게 이로운 것을 구하고 알라께 의탁하라.","무슬림의 좋은 신앙의 일부는 자신과 무관한 것을 버리는 것이다.","형제를 위해 자신이 좋아하는 것을 좋아하기 전에는 아무도 진정으로 믿지 않는다.","청결은 신앙의 절반이다.","좋은 말은 자선이다.","형제에게 베푸는 미소는 자선이다.","알라와 마지막 날을 믿는 자는 좋은 말을 하거나 침묵하라.","무슬림은 다른 무슬림이 그의 혀와 손에서 안전한 자다.","화내지 말라.","우리를 속이는 자는 우리 중에 있지 않다.","지식을 구하며 길을 걷는 자에게 알라는 천국으로 가는 길을 쉽게 해준다.","알라는 종이 형제를 돕는 한 그 종을 돕는다.","알라께 가장 사랑받는 행위는 적더라도 꾸준한 것이다.","반쪽 대추라도 불에서 자신을 지켜라.","믿음과 소망으로 라마단을 금식하는 자의 과거 죄는 용서된다.","믿음으로 라마단 밤을 예배하는 자의 과거 죄는 용서된다.","금식은 방패다.","금식하는 자에게는 두 기쁨이 있다: 이프타르 때와 주님을 만날 때.","알라가 선을 원하는 자에게 종교의 이해를 준다."],
+  hi:["धैर्य से विजय मिलती है।","कम बोलना अधिक अच्छा है।","जहाँ भी हो, अल्लाह से डरो।","भलाई की ओर मार्गदर्शन करने वाला करने वाले के समान है।","जो लोगों का आभार नहीं मानता, वह अल्लाह का भी आभार नहीं मानता।","धैर्य राहत की कुंजी है।","हमारे रब, हमें दुनिया और आखिरत में भलाई दो।","मज़बूत मोमिन अल्लाह के निकट बेहतर और अधिक प्रिय है।","जो तुम्हारे लिए लाभदायक हो उसकी खोज करो और अल्लाह पर भरोसा करो।","आदमी के अच्छे इस्लाम का हिस्सा है कि जो उससे संबंधित नहीं उसे छोड़ दे।","कोई भी तब तक सच्चा मोमिन नहीं जब तक अपने भाई के लिए वही न पसंद करे जो अपने लिए करता है।","पवित्रता ईमान का आधा है।","अच्छी बात सदक़ा (दान) है।","अपने भाई को देखकर मुस्कुराना सदक़ा है।","जो अल्लाह और आखिरी दिन पर ईमान रखता है वह अच्छी बात कहे या चुप रहे।","मुस्लिम वह है जिसकी ज़ुबान और हाथ से दूसरे मुस्लिम सुरक्षित रहें।","गुस्सा मत करो।","जो हमें धोखा दे वह हममें से नहीं।","जो ज्ञान की तलाश में रास्ता चलता है, अल्लाह उसके लिए जन्नत का रास्ता आसान कर देता है।","अल्लाह बंदे की मदद करता है जब तक बंदा अपने भाई की मदद करता है।","अल्लाह को सबसे प्रिय अमल वह है जो नियमित हो, चाहे थोड़ा हो।","आधी खजूर से भी आग से बचो।","जो ईमान और उम्मीद से रमज़ान का रोज़ा रखे, उसके पिछले गुनाह माफ हो जाते हैं।","जो ईमान से रमज़ान की रातों की नमाज़ पढ़े, उसके पिछले गुनाह माफ हो जाते हैं।","रोज़ा ढाल है।","रोज़ेदार के दो खुशियाँ हैं: इफ्तार के समय और अपने रब से मिलने के समय।","अल्लाह जिसके लिए भलाई चाहता है उसे दीन की समझ देता है।"],
+  ur:["صبر سے فتح ملتی ہے۔","کم بولنا بہتر ہے۔","جہاں بھی ہو اللہ سے ڈرو۔","نیکی کی طرف رہنمائی کرنے والا کرنے والے جیسا ہے۔","جو لوگوں کا شکر نہیں کرتا وہ اللہ کا بھی شکر نہیں کرتا۔","صبر راحت کی کنجی ہے۔","ہمارے رب ہمیں دنیا اور آخرت میں بھلائی دے۔","مضبوط مومن اللہ کے نزدیک بہتر اور زیادہ محبوب ہے۔","جو تمہارے لیے مفید ہو اس کی کوشش کرو اور اللہ پر بھروسہ کرو۔","آدمی کے اچھے اسلام کا حصہ ہے کہ جو اس سے متعلق نہیں اسے چھوڑ دے۔","کوئی اس وقت تک مومن نہیں جب تک اپنے بھائی کے لیے وہی نہ چاہے جو اپنے لیے چاہتا ہے۔","پاکیزگی ایمان کا آدھا حصہ ہے۔","اچھی بات صدقہ ہے۔","اپنے بھائی کو دیکھ کر مسکرانا صدقہ ہے۔","جو اللہ اور آخرت کے دن پر ایمان رکھتا ہے وہ اچھی بات کہے یا خاموش رہے۔","مسلمان وہ ہے جس کی زبان اور ہاتھ سے دوسرے مسلمان محفوظ رہیں۔","غصہ مت کرو۔","جو ہمیں دھوکہ دے وہ ہم میں سے نہیں۔","جو علم کی تلاش میں راستہ چلے اللہ اس کے لیے جنت کا راستہ آسان کر دیتا ہے۔","اللہ بندے کی مدد کرتا ہے جب تک بندہ اپنے بھائی کی مدد کرتا ہے۔","اللہ کو سب سے محبوب عمل وہ ہے جو ہمیشہ ہو اگرچہ تھوڑا ہو۔","آدھی کھجور سے بھی آگ سے بچو۔","جو ایمان اور امید سے رمضان کا روزہ رکھے اس کے پچھلے گناہ معاف ہو جاتے ہیں۔","جو ایمان سے رمضان کی راتوں کی نماز پڑھے اس کے پچھلے گناہ معاف ہو جاتے ہیں۔","روزہ ڈھال ہے۔","روزہ دار کے دو خوشیاں ہیں: افطار کے وقت اور اپنے رب سے ملنے کے وقت۔","اللہ جس کے لیے بھلائی چاہتا ہے اسے دین کی سمجھ دیتا ہے۔"],
+  id:["Kesabaran membawa kemenangan.","Sedikit bicara lebih baik.","Takutlah kepada Allah di mana pun kamu berada.","Yang menunjukkan kebaikan seperti yang melakukannya.","Yang tidak bersyukur kepada manusia tidak bersyukur kepada Allah.","Kesabaran adalah kunci kelapangan.","Ya Tuhan kami, berilah kami kebaikan di dunia dan akhirat.","Mukmin yang kuat lebih baik dan lebih dicintai Allah.","Carilah yang bermanfaat bagimu dan bertawakallah kepada Allah.","Sebagian baiknya Islam seseorang adalah meninggalkan yang tidak bermanfaat baginya.","Tidak beriman salah seorang dari kalian hingga mencintai saudaranya seperti mencintai dirinya sendiri.","Kesucian adalah setengah dari iman.","Perkataan yang baik adalah sedekah.","Senyummu kepada saudaramu adalah sedekah.","Siapa yang beriman kepada Allah dan hari akhir, hendaklah berkata baik atau diam.","Muslim adalah orang yang lidah dan tangannya membuat muslim lain aman.","Jangan marah.","Siapa yang menipu kami bukan dari golongan kami.","Siapa menempuh jalan mencari ilmu, Allah mudahkan jalannya ke surga.","Allah menolong hamba selama hamba menolong saudaranya.","Amal yang paling dicintai Allah adalah yang paling konsisten meski sedikit.","Takutlah api neraka walau dengan setengah kurma.","Siapa berpuasa Ramadan dengan iman dan harapan, dosa-dosanya yang lalu diampuni.","Siapa menghidupkan malam Ramadan dengan iman, dosa-dosanya yang lalu diampuni.","Puasa adalah perisai.","Orang yang berpuasa punya dua kebahagiaan: saat berbuka dan saat bertemu Tuhannya.","Siapa yang Allah kehendaki kebaikan, Dia memberinya pemahaman agama."],
+  ms:["Kesabaran membawa kemenangan.","Sedikit berkata lebih baik.","Takutlah kepada Allah di mana pun kamu berada.","Yang menunjukkan kebaikan seperti yang melakukannya.","Yang tidak bersyukur kepada manusia tidak bersyukur kepada Allah.","Kesabaran adalah kunci kelapangan.","Ya Tuhan kami, berilah kami kebaikan di dunia dan akhirat.","Mukmin yang kuat lebih baik dan lebih dicintai Allah.","Carilah yang bermanfaat bagimu dan bertawakallah kepada Allah.","Sebahagian baiknya Islam seseorang ialah meninggalkan yang tidak bermanfaat baginya.","Tidak beriman salah seorang dari kalian sehingga mencintai saudaranya seperti mencintai dirinya sendiri.","Kesucian adalah separuh daripada iman.","Perkataan yang baik adalah sedekah.","Senyumanmu kepada saudaramu adalah sedekah.","Sesiapa beriman kepada Allah dan hari akhirat, hendaklah berkata baik atau diam.","Muslim ialah orang yang lidah dan tangannya membuat muslim lain aman.","Jangan marah.","Sesiapa yang menipu kami bukan daripada golongan kami.","Sesiapa menempuh jalan mencari ilmu, Allah mudahkan jalannya ke syurga.","Allah menolong hamba selama hamba menolong saudaranya.","Amalan yang paling dicintai Allah adalah yang paling konsisten walaupun sedikit.","Takutlah api neraka walaupun dengan separuh tamar.","Sesiapa berpuasa Ramadan dengan iman dan harapan, dosa-dosanya yang lalu diampuni.","Sesiapa menghidupkan malam Ramadan dengan iman, dosa-dosanya yang lalu diampuni.","Puasa adalah perisai.","Orang yang berpuasa mempunyai dua kegembiraan: ketika berbuka dan ketika bertemu Tuhannya.","Sesiapa yang Allah kehendaki kebaikan, Dia memberinya kefahaman agama."]
+};
+
+// ==================== الأحاديث ====================
+const hadiths = {
+  ar:[{t:"إنما الأعمال بالنيات، وإنما لكل امرئ ما نوى.",s:"رواه البخاري ومسلم"},{t:"من كان يؤمن بالله واليوم الآخر فليقل خيرًا أو ليصمت.",s:"رواه البخاري ومسلم"},{t:"لا يؤمن أحدكم حتى يحب لأخيه ما يحب لنفسه.",s:"رواه البخاري ومسلم"},{t:"المسلم من سلم المسلمون من لسانه ويده.",s:"رواه البخاري ومسلم"},{t:"من غشنا فليس منا.",s:"رواه مسلم"},{t:"من صام رمضان إيمانًا واحتسابًا غُفر له ما تقدم من ذنبه.",s:"رواه البخاري ومسلم"},{t:"من قام رمضان إيمانًا واحتسابًا غُفر له ما تقدم من ذنبه.",s:"رواه البخاري ومسلم"},{t:"الصيام جُنة، فإذا كان يوم صوم أحدكم فلا يرفث ولا يصخب.",s:"رواه البخاري ومسلم"},{t:"للصائم فرحتان: فرحة عند فطره، وفرحة عند لقاء ربه.",s:"رواه البخاري ومسلم"},{t:"من سلك طريقًا يلتمس فيه علمًا سهل الله له طريقًا إلى الجنة.",s:"رواه مسلم"},{t:"والله في عون العبد ما كان العبد في عون أخيه.",s:"رواه مسلم"},{t:"أحب الأعمال إلى الله أدومها وإن قل.",s:"رواه البخاري ومسلم"},{t:"الكلمة الطيبة صدقة.",s:"رواه البخاري ومسلم"},{t:"اتقوا النار ولو بشق تمرة.",s:"رواه البخاري ومسلم"},{t:"لا تغضب.",s:"رواه البخاري"},{t:"الطهور شطر الإيمان.",s:"رواه مسلم"},{t:"المؤمن القوي خير وأحب إلى الله من المؤمن الضعيف.",s:"رواه مسلم"},{t:"من يرد الله به خيرًا يفقهه في الدين.",s:"رواه البخاري ومسلم"},{t:"كلمتان خفيفتان على اللسان، ثقيلتان في الميزان.",s:"رواه البخاري ومسلم"},{t:"سبحان الله وبحمده، سبحان الله العظيم.",s:"رواه البخاري ومسلم"}],
+  en:[{t:"Actions are judged by intentions, and each person will have what he intended.",s:"Bukhari & Muslim"},{t:"Whoever believes in Allah and the Last Day, let him speak good or remain silent.",s:"Bukhari & Muslim"},{t:"None of you truly believes until he loves for his brother what he loves for himself.",s:"Bukhari & Muslim"},{t:"The Muslim is the one from whose tongue and hand other Muslims are safe.",s:"Bukhari & Muslim"},{t:"Whoever deceives us is not one of us.",s:"Muslim"},{t:"Whoever fasts Ramadan with faith and hope, his past sins are forgiven.",s:"Bukhari & Muslim"},{t:"Whoever stands in prayer during Ramadan with faith, his past sins are forgiven.",s:"Bukhari & Muslim"},{t:"Fasting is a shield; when one of you is fasting, let him not speak obscenely or act foolishly.",s:"Bukhari & Muslim"},{t:"The fasting person has two joys: one at iftar and one upon meeting his Lord.",s:"Bukhari & Muslim"},{t:"Whoever takes a path seeking knowledge, Allah makes a path to Paradise easy for him.",s:"Muslim"},{t:"Allah is in the help of the servant as long as the servant helps his brother.",s:"Muslim"},{t:"The most beloved deeds to Allah are the most consistent, even if small.",s:"Bukhari & Muslim"},{t:"A good word is charity.",s:"Bukhari & Muslim"},{t:"Fear the Fire, even with half a date.",s:"Bukhari & Muslim"},{t:"Do not get angry.",s:"Bukhari"},{t:"Purity is half of faith.",s:"Muslim"},{t:"The strong believer is better and more beloved to Allah than the weak believer.",s:"Muslim"},{t:"Whoever Allah wishes good for, He gives him understanding in religion.",s:"Bukhari & Muslim"},{t:"Two words light on the tongue, heavy on the scale.",s:"Bukhari & Muslim"},{t:"Glory be to Allah and praise Him, Glory be to Allah the Almighty.",s:"Bukhari & Muslim"}],
+  fr:[{t:"Les actes sont jugés par les intentions.",s:"Boukhari & Muslim"},{t:"Que celui qui croit en Allah et au Jour dernier parle bien ou se taise.",s:"Boukhari & Muslim"},{t:"Aucun de vous ne croit vraiment jusqu'à aimer pour son frère ce qu'il aime pour lui-même.",s:"Boukhari & Muslim"},{t:"Le musulman est celui dont les autres musulmans sont à l'abri de sa langue et de sa main.",s:"Boukhari & Muslim"},{t:"Celui qui nous trompe n'est pas des nôtres.",s:"Muslim"},{t:"Celui qui jeûne Ramadan avec foi et espoir, ses péchés passés sont pardonnés.",s:"Boukhari & Muslim"},{t:"Celui qui prie la nuit de Ramadan avec foi, ses péchés passés sont pardonnés.",s:"Boukhari & Muslim"},{t:"Le jeûne est un bouclier.",s:"Boukhari & Muslim"},{t:"Le jeûneur a deux joies : à l'iftar et à la rencontre de son Seigneur.",s:"Boukhari & Muslim"},{t:"Celui qui emprunte un chemin pour acquérir un savoir, Allah lui facilite un chemin vers le Paradis.",s:"Muslim"},{t:"Allah aide le serviteur tant que le serviteur aide son frère.",s:"Muslim"},{t:"Les actes les plus aimés d'Allah sont les plus réguliers, même s'ils sont petits.",s:"Boukhari & Muslim"},{t:"Une bonne parole est une charité.",s:"Boukhari & Muslim"},{t:"Craignez le Feu, ne serait-ce qu'avec un demi-datte.",s:"Boukhari & Muslim"},{t:"Ne te mets pas en colère.",s:"Boukhari"},{t:"La pureté est la moitié de la foi.",s:"Muslim"},{t:"Le croyant fort est meilleur et plus aimé d'Allah.",s:"Muslim"},{t:"Celui à qui Allah veut du bien, Il lui donne la compréhension de la religion.",s:"Boukhari & Muslim"},{t:"Deux paroles légères sur la langue, lourdes sur la balance.",s:"Boukhari & Muslim"},{t:"Gloire à Allah et louange à Lui, Gloire à Allah le Très-Grand.",s:"Boukhari & Muslim"}],
+  de:[{t:"Die Taten werden nach den Absichten beurteilt.",s:"Bukhari & Muslim"},{t:"Wer an Allah und den Jüngsten Tag glaubt, soll Gutes sagen oder schweigen.",s:"Bukhari & Muslim"},{t:"Keiner von euch glaubt, bis er für seinen Bruder liebt, was er für sich liebt.",s:"Bukhari & Muslim"},{t:"Der Muslim ist der, vor dessen Zunge und Hand die Muslime sicher sind.",s:"Bukhari & Muslim"},{t:"Wer uns täuscht, gehört nicht zu uns.",s:"Muslim"},{t:"Wer Ramadan im Glauben und in Hoffnung fastet, dem werden seine Sünden vergeben.",s:"Bukhari & Muslim"},{t:"Wer Ramadan im Glauben im Gebet steht, dem werden seine Sünden vergeben.",s:"Bukhari & Muslim"},{t:"Fasten ist ein Schild.",s:"Bukhari & Muslim"},{t:"Der Fastende hat zwei Freuden: beim Iftar und bei der Begegnung mit seinem Herrn.",s:"Bukhari & Muslim"},{t:"Wer einen Weg sucht, um Wissen zu erlangen, dem erleichtert Allah einen Weg ins Paradies.",s:"Muslim"},{t:"Allah hilft dem Diener, solange der Diener seinem Bruder hilft.",s:"Muslim"},{t:"Die beliebtesten Taten bei Allah sind die beständigsten, auch wenn sie klein sind.",s:"Bukhari & Muslim"},{t:"Ein gutes Wort ist eine Spende.",s:"Bukhari & Muslim"},{t:"Fürchtet das Feuer, und sei es mit einer halben Dattel.",s:"Bukhari & Muslim"},{t:"Werde nicht zornig.",s:"Bukhari"},{t:"Reinheit ist die Hälfte des Glaubens.",s:"Muslim"},{t:"Der starke Gläubige ist besser und Allah lieber.",s:"Muslim"},{t:"Wem Allah Gutes will, dem gibt Er Verständnis in der Religion.",s:"Bukhari & Muslim"},{t:"Zwei Worte leicht auf der Zunge, schwer auf der Waage.",s:"Bukhari & Muslim"},{t:"Ehre sei Allah und Lob sei Ihm, Ehre sei Allah dem Allmächtigen.",s:"Bukhari & Muslim"}],
+  es:[{t:"Las acciones se juzgan por las intenciones.",s:"Bujari y Muslim"},{t:"Quien cree en Allah y en el Último Día, que hable bien o calle.",s:"Bujari y Muslim"},{t:"Ninguno de ustedes cree hasta que ama para su hermano lo que ama para sí mismo.",s:"Bujari y Muslim"},{t:"El musulmán es aquel de cuya lengua y mano los musulmanes están a salvo.",s:"Bujari y Muslim"},{t:"Quien nos engaña no es de los nuestros.",s:"Muslim"},{t:"Quien ayuna Ramadán con fe y esperanza, sus pecados pasados son perdonados.",s:"Bujari y Muslim"},{t:"Quien reza de noche en Ramadán con fe, sus pecados pasados son perdonados.",s:"Bujari y Muslim"},{t:"El ayuno es un escudo.",s:"Bujari y Muslim"},{t:"El ayunante tiene dos alegrías: al iftar y al encontrarse con su Señor.",s:"Bujari y Muslim"},{t:"Quien recorre un camino buscando conocimiento, Allah le facilita un camino al Paraíso.",s:"Muslim"},{t:"Allah ayuda al siervo mientras el siervo ayuda a su hermano.",s:"Muslim"},{t:"Las obras más amadas por Allah son las más constantes, aunque sean pequeñas.",s:"Bujari y Muslim"},{t:"Una buena palabra es caridad.",s:"Bujari y Muslim"},{t:"Temed el Fuego, aunque sea con medio dátil.",s:"Bujari y Muslim"},{t:"No te enojes.",s:"Bujari"},{t:"La pureza es la mitad de la fe.",s:"Muslim"},{t:"El creyente fuerte es mejor y más amado por Allah.",s:"Muslim"},{t:"A quien Allah desea el bien, le da comprensión en la religión.",s:"Bujari y Muslim"},{t:"Dos palabras ligeras en la lengua, pesadas en la balanza.",s:"Bujari y Muslim"},{t:"Gloria a Allah y alabanza a Él, Gloria a Allah el Inmenso.",s:"Bujari y Muslim"}],
+  tr:[{t:"Ameller niyetlere göredir.",s:"Buhari & Müslim"},{t:"Allah'a ve ahiret gününe iman eden ya hayır söylesin ya sussun.",s:"Buhari & Müslim"},{t:"Hiçbiriniz kardeşi için kendisi için sevdiğini sevmedikçe iman etmiş olmaz.",s:"Buhari & Müslim"},{t:"Müslüman, dilinden ve elinden diğer Müslümanların güvende olduğu kimsedir.",s:"Buhari & Müslim"},{t:"Bizi aldatan bizden değildir.",s:"Müslim"},{t:"Kim inanarak ve sevabını umarak Ramazan orucunu tutarsa geçmiş günahları bağışlanır.",s:"Buhari & Müslim"},{t:"Kim inanarak ve sevabını umarak Ramazan gecelerini ihya ederse geçmiş günahları bağışlanır.",s:"Buhari & Müslim"},{t:"Oruç bir kalkandır.",s:"Buhari & Müslim"},{t:"Oruçlunun iki sevinci vardır: iftar anında ve Rabbine kavuştuğunda.",s:"Buhari & Müslim"},{t:"İlim öğrenmek için bir yola giren kimseye Allah cennete giden bir yol kolaylaştırır.",s:"Müslim"},{t:"Kul, kardeşinin yardımında olduğu sürece Allah da kulun yardımındadır.",s:"Müslim"},{t:"Allah katında en sevimli amel, az da olsa devamlı olanıdır.",s:"Buhari & Müslim"},{t:"Güzel söz sadakadır.",s:"Buhari & Müslim"},{t:"Yarım hurmayla da olsa ateşten korunun.",s:"Buhari & Müslim"},{t:"Öfkelenme.",s:"Buhari"},{t:"Temizlik imanın yarısıdır.",s:"Müslim"},{t:"Güçlü mümin, Allah katında daha hayırlı ve sevimlidir.",s:"Müslim"},{t:"Allah kime hayır dilerse onu dinde fakih kılar.",s:"Buhari & Müslim"},{t:"Dilde hafif, mizanda ağır iki kelime.",s:"Buhari & Müslim"},{t:"Sübhanallahi ve bihamdih, Sübhanallahil azim.",s:"Buhari & Müslim"}],
+  ru:[{t:"Дела оцениваются по намерениям.",s:"Бухари и Муслим"},{t:"Кто верует в Аллаха и в Последний день, пусть говорит благое или молчит.",s:"Бухари и Муслим"},{t:"Никто из вас не уверует, пока не полюбит для брата своего то же, что любит для себя.",s:"Бухари и Муслим"},{t:"Мусульманин — тот, от языка и руки которого в безопасности другие мусульмане.",s:"Бухари и Муслим"},{t:"Кто обманывает нас, не из нас.",s:"Муслим"},{t:"Кто постится в Рамадан с верой и надеждой, тому прощаются прошлые грехи.",s:"Бухари и Муслим"},{t:"Кто выстаивает молитвы в Рамадан с верой, тому прощаются прошлые грехи.",s:"Бухари и Муслим"},{t:"Пост — щит.",s:"Бухари и Муслим"},{t:"У постящегося две радости: при ифтаре и при встрече с Господом.",s:"Бухари и Муслим"},{t:"Кто идёт по пути в поисках знания, тому Аллах облегчает путь в Рай.",s:"Муслим"},{t:"Аллах помогает рабу, пока раб помогает своему брату.",s:"Муслим"},{t:"Самые любимые дела для Аллаха — самые постоянные, даже если они малы.",s:"Бухари и Муслим"},{t:"Доброе слово — милостыня.",s:"Бухари и Муслим"},{t:"Бойтесь Огня, хотя бы половинкой финика.",s:"Бухари и Муслим"},{t:"Не гневайся.",s:"Бухари"},{t:"Чистота — половина веры.",s:"Муслим"},{t:"Сильный верующий лучше и любимее для Аллаха.",s:"Муслим"},{t:"Кому Аллах желает блага, тому Он даёт понимание религии.",s:"Бухари и Муслим"},{t:"Два слова легки на языке, тяжелы на весах.",s:"Бухари и Муслим"},{t:"Пречист Аллах и хвала Ему, Пречист Аллах Великий.",s:"Бухари и Муслим"}],
+  zh:[{t:"一切行为皆凭举意。",s:"布哈里与穆斯林"},{t:"信真主和末日者，当说善言或保持沉默。",s:"布哈里与穆斯林"},{t:"你们中任何人都不算真正信仰，直到他为兄弟喜爱自己所喜爱之事。",s:"布哈里与穆斯林"},{t:"穆斯林是其他穆斯林从其言语和手中得到平安的人。",s:"布哈里与穆斯林"},{t:"欺骗我们者不属于我们。",s:"穆斯林"},{t:"以信仰和祈求回赐封斋月者，其过往罪过已被饶恕。",s:"布哈里与穆斯林"},{t:"以信仰礼斋月夜间拜者，其过往罪过已被饶恕。",s:"布哈里与穆斯林"},{t:"斋戒是一面盾牌。",s:"布哈里与穆斯林"},{t:"斋戒者有两次喜悦：开斋时和见到其主时。",s:"布哈里与穆斯林"},{t:"为求学而踏上一条路者，真主为其铺平通往天堂之路。",s:"穆斯林"},{t:"真主帮助仆人，只要仆人帮助他的兄弟。",s:"穆斯林"},{t:"真主最喜爱的功修是持之以恒的，即使很少。",s:"布哈里与穆斯林"},{t:"善言是施舍。",s:"布哈里与穆斯林"},{t:"你们当以半颗椰枣防备火狱。",s:"布哈里与穆斯林"},{t:"不要发怒。",s:"布哈里"},{t:"洁净是信仰的一半。",s:"穆斯林"},{t:"坚强的信士在真主看来更好、更受喜爱。",s:"穆斯林"},{t:"真主欲赐福谁，便使其精通宗教。",s:"布哈里与穆斯林"},{t:"两句话，舌上轻，秤上重。",s:"布哈里与穆斯林"},{t:"赞颂真主超绝，赞美他；赞颂伟大的真主超绝。",s:"布哈里与穆斯林"}],
+  ja:[{t:"行いは意図による。",s:"ブハーリーとムスリム"},{t:"アッラーと最後の日を信じる者は、善いことを言うか沈黙せよ。",s:"ブハーリーとムスリム"},{t:"兄弟のために自分の好むものを好むまで、誰も真の信仰者ではない。",s:"ブハーリーとムスリム"},{t:"ムスリムとは、その舌と手から他のムスリムが安全である者である。",s:"ブハーリーとムスリム"},{t:"我々を欺く者は我々の一員ではない。",s:"ムスリム"},{t:"信仰と望みをもってラマダンを断食する者、過去の罪は赦される。",s:"ブハーリーとムスリム"},{t:"信仰をもってラマダンの夜を礼拝する者、過去の罪は赦される。",s:"ブハーリーとムスリム"},{t:"断食は盾である。",s:"ブハーリーとムスリム"},{t:"断食する者には二つの喜びがある：開斎の時と主に会う時。",s:"ブハーリーとムスリム"},{t:"知識を求めて道を歩む者に、アッラーは楽園への道を容易にする。",s:"ムスリム"},{t:"アッラーは、僕が兄弟を助ける限り、その僕を助ける。",s:"ムスリム"},{t:"アッラーに最も愛される行いは、少なくても継続するものである。",s:"ブハーリーとムスリム"},{t:"善い言葉は施しである。",s:"ブハーリーとムスリム"},{t:"半分のナツメヤシでも火獄から身を守れ。",s:"ブハーリーとムスリム"},{t:"怒ってはならない。",s:"ブハーリー"},{t:"清浄は信仰の半分である。",s:"ムスリム"},{t:"強い信者はアッラーの御許でより良く、より愛される。",s:"ムスリム"},{t:"アッラーが善を望む者に、宗教の理解を与える。",s:"ブハーリーとムスリム"},{t:"舌に軽く、秤に重い二つの言葉。",s:"ブハーリーとムスリム"},{t:"アッラーに称賛あれ、彼を讃えよ。偉大なるアッラーに称賛あれ。",s:"ブハーリーとムスリム"}],
+  ko:[{t:"행위는 의도에 따라 평가된다.",s:"부하리와 무슬림"},{t:"알라와 마지막 날을 믿는 자는 좋은 말을 하거나 침묵하라.",s:"부하리와 무슬림"},{t:"형제를 위해 자신이 좋아하는 것을 좋아하기 전에는 아무도 진정으로 믿지 않는다.",s:"부하리와 무슬림"},{t:"무슬림은 다른 무슬림이 그의 혀와 손에서 안전한 자다.",s:"부하리와 무슬림"},{t:"우리를 속이는 자는 우리 중에 있지 않다.",s:"무슬림"},{t:"믿음과 소망으로 라마단을 금식하는 자의 과거 죄는 용서된다.",s:"부하리와 무슬림"},{t:"믿음으로 라마단 밤을 예배하는 자의 과거 죄는 용서된다.",s:"부하리와 무슬림"},{t:"금식은 방패다.",s:"부하리와 무슬림"},{t:"금식하는 자에게는 두 기쁨이 있다: 이프타르 때와 주님을 만날 때.",s:"부하리와 무슬림"},{t:"지식을 구하며 길을 걷는 자에게 알라는 천국으로 가는 길을 쉽게 해준다.",s:"무슬림"},{t:"알라는 종이 형제를 돕는 한 그 종을 돕는다.",s:"무슬림"},{t:"알라께 가장 사랑받는 행위는 적더라도 꾸준한 것이다.",s:"부하리와 무슬림"},{t:"좋은 말은 자선이다.",s:"부하리와 무슬림"},{t:"반쪽 대추라도 불에서 자신을 지켜라.",s:"부하리와 무슬림"},{t:"화내지 말라.",s:"부하리"},{t:"청결은 신앙의 절반이다.",s:"무슬림"},{t:"강한 신자는 알라 앞에서 더 좋고 더 사랑받는다.",s:"무슬림"},{t:"알라가 선을 원하는 자에게 종교의 이해를 준다.",s:"부하리와 무슬림"},{t:"혀에는 가볍고 저울에는 무거운 두 마디.",s:"부하리와 무슬림"},{t:"알라께 영광과 찬양을, 위대한 알라께 영광을.",s:"부하리와 무슬림"}],
+  hi:[{t:"कर्म नीयत पर आधारित हैं।",s:"बुख़ारी और मुस्लिम"},{t:"जो अल्लाह और आखिरी दिन पर ईमान रखता है वह अच्छी बात कहे या चुप रहे।",s:"बुख़ारी और मुस्लिम"},{t:"कोई भी तब तक सच्चा मोमिन नहीं जब तक अपने भाई के लिए वही न पसंद करे जो अपने लिए करता है।",s:"बुख़ारी और मुस्लिम"},{t:"मुस्लिम वह है जिसकी ज़ुबान और हाथ से दूसरे मुस्लिम सुरक्षित रहें।",s:"बुख़ारी और मुस्लिम"},{t:"जो हमें धोखा दे वह हममें से नहीं।",s:"मुस्लिम"},{t:"जो ईमान और उम्मीद से रमज़ान का रोज़ा रखे, उसके पिछले गुनाह माफ हो जाते हैं।",s:"बुख़ारी और मुस्लिम"},{t:"जो ईमान से रमज़ान की रातों की नमाज़ पढ़े, उसके पिछले गुनाह माफ हो जाते हैं।",s:"बुख़ारी और मुस्लिम"},{t:"रोज़ा ढाल है।",s:"बुख़ारी और मुस्लिम"},{t:"रोज़ेदार के दो खुशियाँ हैं: इफ्तार के समय और अपने रब से मिलने के समय।",s:"बुख़ारी और मुस्लिम"},{t:"जो ज्ञान की तलाश में रास्ता चलता है, अल्लाह उसके लिए जन्नत का रास्ता आसान कर देता है।",s:"मुस्लिम"},{t:"अल्लाह बंदे की मदद करता है जब तक बंदा अपने भाई की मदद करता है।",s:"मुस्लिम"},{t:"अल्लाह को सबसे प्रिय अमल वह है जो नियमित हो, चाहे थोड़ा हो।",s:"बुख़ारी और मुस्लिम"},{t:"अच्छी बात सदक़ा है।",s:"बुख़ारी और मुस्लिम"},{t:"आधी खजूर से भी आग से बचो।",s:"बुख़ारी और मुस्लिम"},{t:"गुस्सा मत करो।",s:"बुख़ारी"},{t:"पवित्रता ईमान का आधा है।",s:"मुस्लिम"},{t:"मज़बूत मोमिन अल्लाह के निकट बेहतर और अधिक प्रिय है।",s:"मुस्लिम"},{t:"अल्लाह जिसके लिए भलाई चाहता है उसे दीन की समझ देता है।",s:"बुख़ारी और मुस्लिम"},{t:"दो कलिमे ज़ुबान पर हल्के, तराज़ू में भारी।",s:"बुख़ारी और मुस्लिम"},{t:"अल्लाह की पाकी और उसकी तारीफ़, महान अल्लाह की पाकी।",s:"बुख़ारी और मुस्लिम"}],
+  ur:[{t:"اعمال کا دارومدار نیتوں پر ہے۔",s:"بخاری و مسلم"},{t:"جو اللہ اور آخرت کے دن پر ایمان رکھتا ہے وہ اچھی بات کہے یا خاموش رہے۔",s:"بخاری و مسلم"},{t:"کوئی اس وقت تک مومن نہیں جب تک اپنے بھائی کے لیے وہی نہ چاہے جو اپنے لیے چاہتا ہے۔",s:"بخاری و مسلم"},{t:"مسلمان وہ ہے جس کی زبان اور ہاتھ سے دوسرے مسلمان محفوظ رہیں۔",s:"بخاری و مسلم"},{t:"جو ہمیں دھوکہ دے وہ ہم میں سے نہیں۔",s:"مسلم"},{t:"جو ایمان اور امید سے رمضان کا روزہ رکھے اس کے پچھلے گناہ معاف ہو جاتے ہیں۔",s:"بخاری و مسلم"},{t:"جو ایمان سے رمضان کی راتوں کی نماز پڑھے اس کے پچھلے گناہ معاف ہو جاتے ہیں۔",s:"بخاری و مسلم"},{t:"روزہ ڈھال ہے۔",s:"بخاری و مسلم"},{t:"روزہ دار کے دو خوشیاں ہیں: افطار کے وقت اور اپنے رب سے ملنے کے وقت۔",s:"بخاری و مسلم"},{t:"جو علم کی تلاش میں راستہ چلے اللہ اس کے لیے جنت کا راستہ آسان کر دیتا ہے۔",s:"مسلم"},{t:"اللہ بندے کی مدد کرتا ہے جب تک بندہ اپنے بھائی کی مدد کرتا ہے۔",s:"مسلم"},{t:"اللہ کو سب سے محبوب عمل وہ ہے جو ہمیشہ ہو اگرچہ تھوڑا ہو۔",s:"بخاری و مسلم"},{t:"اچھی بات صدقہ ہے۔",s:"بخاری و مسلم"},{t:"آدھی کھجور سے بھی آگ سے بچو۔",s:"بخاری و مسلم"},{t:"غصہ مت کرو۔",s:"بخاری"},{t:"پاکیزگی ایمان کا آدھا حصہ ہے۔",s:"مسلم"},{t:"مضبوط مومن اللہ کے نزدیک بہتر اور زیادہ محبوب ہے۔",s:"مسلم"},{t:"اللہ جس کے لیے بھلائی چاہتا ہے اسے دین کی سمجھ دیتا ہے۔",s:"بخاری و مسلم"},{t:"دو کلمے زبان پر ہلکے، ترازو میں بھاری۔",s:"بخاری و مسلم"},{t:"اللہ کی پاکی اور اس کی تعریف، عظیم اللہ کی پاکی۔",s:"بخاری و مسلم"}],
+  id:[{t:"Sesungguhnya amal itu tergantung niatnya.",s:"Bukhari & Muslim"},{t:"Siapa yang beriman kepada Allah dan hari akhir, hendaklah berkata baik atau diam.",s:"Bukhari & Muslim"},{t:"Tidak beriman salah seorang dari kalian hingga mencintai saudaranya seperti mencintai dirinya sendiri.",s:"Bukhari & Muslim"},{t:"Muslim adalah orang yang lidah dan tangannya membuat muslim lain aman.",s:"Bukhari & Muslim"},{t:"Siapa yang menipu kami bukan dari golongan kami.",s:"Muslim"},{t:"Siapa berpuasa Ramadan dengan iman dan harapan, dosa-dosanya yang lalu diampuni.",s:"Bukhari & Muslim"},{t:"Siapa menghidupkan malam Ramadan dengan iman, dosa-dosanya yang lalu diampuni.",s:"Bukhari & Muslim"},{t:"Puasa adalah perisai.",s:"Bukhari & Muslim"},{t:"Orang yang berpuasa punya dua kebahagiaan: saat berbuka dan saat bertemu Tuhannya.",s:"Bukhari & Muslim"},{t:"Siapa menempuh jalan mencari ilmu, Allah mudahkan jalannya ke surga.",s:"Muslim"},{t:"Allah menolong hamba selama hamba menolong saudaranya.",s:"Muslim"},{t:"Amal yang paling dicintai Allah adalah yang paling konsisten meski sedikit.",s:"Bukhari & Muslim"},{t:"Perkataan yang baik adalah sedekah.",s:"Bukhari & Muslim"},{t:"Takutlah api neraka walau dengan setengah kurma.",s:"Bukhari & Muslim"},{t:"Jangan marah.",s:"Bukhari"},{t:"Kesucian adalah setengah dari iman.",s:"Muslim"},{t:"Mukmin yang kuat lebih baik dan lebih dicintai Allah.",s:"Muslim"},{t:"Siapa yang Allah kehendaki kebaikan, Dia memberinya pemahaman agama.",s:"Bukhari & Muslim"},{t:"Dua kalimat ringan di lidah, berat di timbangan.",s:"Bukhari & Muslim"},{t:"Maha Suci Allah dan segala pujian bagi-Nya, Maha Suci Allah Yang Maha Agung.",s:"Bukhari & Muslim"}],
+  ms:[{t:"Sesungguhnya amalan itu bergantung pada niat.",s:"Bukhari & Muslim"},{t:"Sesiapa beriman kepada Allah dan hari akhirat, hendaklah berkata baik atau diam.",s:"Bukhari & Muslim"},{t:"Tidak beriman salah seorang dari kalian sehingga mencintai saudaranya seperti mencintai dirinya sendiri.",s:"Bukhari & Muslim"},{t:"Muslim ialah orang yang lidah dan tangannya membuat muslim lain aman.",s:"Bukhari & Muslim"},{t:"Sesiapa yang menipu kami bukan daripada golongan kami.",s:"Muslim"},{t:"Sesiapa berpuasa Ramadan dengan iman dan harapan, dosa-dosanya yang lalu diampuni.",s:"Bukhari & Muslim"},{t:"Sesiapa menghidupkan malam Ramadan dengan iman, dosa-dosanya yang lalu diampuni.",s:"Bukhari & Muslim"},{t:"Puasa adalah perisai.",s:"Bukhari & Muslim"},{t:"Orang yang berpuasa mempunyai dua kegembiraan: ketika berbuka dan ketika bertemu Tuhannya.",s:"Bukhari & Muslim"},{t:"Sesiapa menempuh jalan mencari ilmu, Allah mudahkan jalannya ke syurga.",s:"Muslim"},{t:"Allah menolong hamba selama hamba menolong saudaranya.",s:"Muslim"},{t:"Amalan yang paling dicintai Allah adalah yang paling konsisten walaupun sedikit.",s:"Bukhari & Muslim"},{t:"Perkataan yang baik adalah sedekah.",s:"Bukhari & Muslim"},{t:"Takutlah api neraka walaupun dengan separuh tamar.",s:"Bukhari & Muslim"},{t:"Jangan marah.",s:"Bukhari"},{t:"Kesucian adalah separuh daripada iman.",s:"Muslim"},{t:"Mukmin yang kuat lebih baik dan lebih dicintai Allah.",s:"Muslim"},{t:"Sesiapa yang Allah kehendaki kebaikan, Dia memberinya kefahaman agama.",s:"Bukhari & Muslim"},{t:"Dua kalimah ringan di lidah, berat di timbangan.",s:"Bukhari & Muslim"},{t:"Maha Suci Allah dan pujian bagi-Nya, Maha Suci Allah Yang Maha Agung.",s:"Bukhari & Muslim"}]
+};
+
+// ==================== الحالة ====================
+let selectedCountry = localStorage.getItem("country") || "Jordan";
+let selectedCity = localStorage.getItem("city") || "عمّان";
+let useGps = localStorage.getItem("useGps") === "true";
+let lat = localStorage.getItem("lat") ? parseFloat(localStorage.getItem("lat")) : null;
+let lng = localStorage.getItem("lng") ? parseFloat(localStorage.getItem("lng")) : null;
+let times = {};
+let lastHijri = null;
+
+// ==================== حساب الهجري محلياً ====================
+function toHijriLocal(date) {
+  try {
+    const fmt = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
+      day: 'numeric', month: 'numeric', year: 'numeric'
+    });
+    const parts = fmt.formatToParts(date);
+    const get = t => parseInt(parts.find(p => p.type === t)?.value || '0', 10);
+    return { day: get('day'), month: get('month'), year: get('year') };
+  } catch (e) {
+    return { day: 1, month: 1, year: 1447 };
+  }
+}
+
+// ==================== القوائم ====================
+const countrySel = document.getElementById("countrySelect");
+const citySel = document.getElementById("citySelect");
+
+const countryKeys = Object.keys(COUNTRIES).sort((a,b)=>{
+  const aAr = (COUNTRIES[a].lang === "ar") ? 0 : 1;
+  const bAr = (COUNTRIES[b].lang === "ar") ? 0 : 1;
+  if(aAr !== bAr) return aAr - bAr;
+  return COUNTRIES[a].ar.localeCompare(COUNTRIES[b].ar, 'ar');
+});
+
+countryKeys.forEach(code => {
+  const o = document.createElement("option");
+  o.value = code;
+  o.textContent = `🌍 ${COUNTRIES[code].ar}`;
+  if (code === selectedCountry) o.selected = true;
+  countrySel.appendChild(o);
+});
+
+function fillCities() {
+  citySel.innerHTML = "";
+  const cities = CITIES_BY_COUNTRY[selectedCountry] || ["Capital"];
+  cities.forEach(c => {
+    const o = document.createElement("option");
+    o.value = c;
+    o.textContent = `📍 ${c}`;
+    if (c === selectedCity) o.selected = true;
+    citySel.appendChild(o);
+  });
+  if (!cities.includes(selectedCity)) selectedCity = cities[0];
+}
+fillCities();
+
+function updateLanguageByCountry() {
+  const lang = (COUNTRIES[selectedCountry] && COUNTRIES[selectedCountry].lang) || "en";
+  applyLanguage(lang);
+  loadHikmaHadith();
+  renderDate();
+}
+
+// ==================== الأحداث ====================
+countrySel.addEventListener("change", () => {
+  selectedCountry = countrySel.value;
+  selectedCity = (CITIES_BY_COUNTRY[selectedCountry] || ["Capital"])[0];
+  localStorage.setItem("country", selectedCountry);
+  localStorage.setItem("city", selectedCity);
+  fillCities();
+  useGps = false; localStorage.setItem("useGps", "false");
+  updateModeUI(); updateLanguageByCountry(); loadByCity();
+});
+
+citySel.addEventListener("change", () => {
+  selectedCity = citySel.value;
+  localStorage.setItem("city", selectedCity);
+  useGps = false; localStorage.setItem("useGps", "false");
+  updateModeUI(); loadByCity();
+});
+
+document.getElementById("btnGps").addEventListener("click", () => {
+  useGps = true; localStorage.setItem("useGps", "true");
+  updateModeUI(); loadByGps();
+});
+
+document.getElementById("btnManual").addEventListener("click", () => {
+  useGps = false; localStorage.setItem("useGps", "false");
+  updateModeUI(); updateLanguageByCountry(); loadByCity();
+});
+
+function updateModeUI() {
+  document.getElementById("manualBox").classList.toggle("hidden", useGps);
+  document.getElementById("gpsInfo").classList.toggle("hidden", !useGps);
+  document.getElementById("btnGps").classList.toggle("active", useGps);
+  document.getElementById("btnManual").classList.toggle("active", !useGps);
+}
+
+// ==================== GPS ====================
+function loadByGps() {
+  const info = document.getElementById("gpsInfo");
+  info.textContent = T("gpsLoading");
+  if (!navigator.geolocation) {
+    info.textContent = T("gpsNotSupported");
+    useGps = false; localStorage.setItem("useGps", "false");
+    updateModeUI(); loadByCity(); return;
+  }
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    lat = pos.coords.latitude; lng = pos.coords.longitude;
+    localStorage.setItem("lat", lat); localStorage.setItem("lng", lng);
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=en`);
+      const d = await r.json();
+      selectedCity = d.address.city || d.address.town || d.address.village || d.address.county || "Unknown";
+      const countryEn = d.address.country || "";
+      const matched = Object.keys(COUNTRIES).find(k =>
+        countryEn.toLowerCase() === k.toLowerCase() ||
+        countryEn.toLowerCase().includes(COUNTRIES[k].ar)
+      );
+      selectedCountry = matched || "Jordan";
+      info.textContent = `${T("gpsDone")}: ${selectedCity} - ${COUNTRIES[selectedCountry].ar}`;
+    } catch (e) { info.textContent = T("gpsNoName"); }
+    updateLanguageByCountry();
+    await loadByCoords();
+  }, () => {
+    info.textContent = T("gpsFail");
+    useGps = false; localStorage.setItem("useGps", "false");
+    updateModeUI(); loadByCity();
+  }, { enableHighAccuracy: false, timeout: 10000 });
+}
+
+async function loadByCoords() {
+  try {
+    const r = await fetch(`https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lng}&method=4`);
+    const d = await r.json(); applyData(d);
+  } catch (e) { console.error("خطأ:", e); }
+}
+
+async function loadByCity() {
+  try {
+    const url = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(selectedCity)}&country=${encodeURIComponent(selectedCountry)}&method=4`;
+    const r = await fetch(url);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    applyData(d);
+  } catch (e) {
+    console.error("فشل الجلب:", e);
+    document.getElementById("prayers").innerHTML = `<div style="color:#ff6b6b;padding:10px;">تعذر جلب البيانات</div>`;
+  }
+}
+
+// ==================== تطبيق البيانات ====================
+function applyData(d) {
+  if (!d || !d.data || !d.data.timings) return;
+  times = d.data.timings;
+
+  // حساب التاريخ الهجري محلياً من تاريخ الجهاز
+  const h = toHijriLocal(new Date());
+  const monthName = (HIJRI_MONTHS.ar[h.month - 1]) || "";
+  lastHijri = {
+    day: String(h.day),
+    month: { number: String(h.month), ar: monthName },
+    year: String(h.year)
+  };
+
+  const isRamadan = h.month === 9;
+
+  document.getElementById("ramadanBadge").classList.toggle("hidden", !isRamadan);
+  document.getElementById("counters").classList.toggle("hidden", !isRamadan);
+  document.getElementById("ramadanBadge").textContent = T("ramadanBadge");
+
+  document.getElementById("prayers").innerHTML =
+    ['Fajr','Dhuhr','Asr','Maghrib','Isha','Imsak'].map(k => {
+      const lbl = {Fajr:T("fajr"),Dhuhr:T("dhuhr"),Asr:T("asr"),Maghrib:T("maghrib"),Isha:T("isha"),Imsak:T("imsak")}[k];
+      return `<div class="card"><div class="lbl">${lbl}</div><b>${times[k] || "--:--"}</b></div>`;
+    }).join('');
+
+  document.getElementById("cityLabel").textContent =
+    `${selectedCity} - ${COUNTRIES[selectedCountry].ar}`;
+
+  renderDate();
+  loadHikmaHadith();
+  updateCounters();
+}
+
+// ==================== التاريخ ====================
+function renderDate() {
+  if (!lastHijri) return;
+  try {
+    const now = new Date();
+    const monthNum = parseInt(lastHijri.month.number, 10);
+    const monthName = (HIJRI_MONTHS[currentLang] || HIJRI_MONTHS.ar)[monthNum - 1] || lastHijri.month.ar;
+    const weekday = (WEEKDAYS[currentLang] || WEEKDAYS.ar)[now.getDay()];
+    const greg = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()}`;
+
+    document.getElementById("hmonth").textContent = `${T("hijriMonth")}: ${monthName}`;
+    document.getElementById("dates").textContent =
+      `${weekday}  |  ${greg}  |  ${lastHijri.day} ${monthName} ${lastHijri.year} ${currentLang === "ar" ? "هـ" : "AH"}`;
+  } catch (e) { console.warn("خطأ تاريخ:", e); }
+}
+
+// ==================== الحكمة والحديث ====================
+function dayOfYear() {
+  try {
+    const n = new Date();
+    return Math.floor((n - new Date(n.getFullYear(), 0, 0)) / 86400000);
+  } catch (e) { return 0; }
+}
+function loadHikmaHadith() {
+  try {
+    const i = dayOfYear();
+    const hkList = hikam[currentLang] || hikam.ar;
+    const hdList = hadiths[currentLang] || hadiths.ar;
+    document.getElementById("hikma").textContent = hkList[i % hkList.length] || "";
+    const h = hdList[i % hdList.length];
+    if (h) {
+      document.getElementById("hadith").textContent = `${T("prophet")}: «${h.t}»`;
+      document.getElementById("hsrc").textContent = h.s;
+    }
+  } catch (e) { console.warn("خطأ حكمة:", e); }
+}
+
+// ==================== العدادات ====================
+function toDate(t) {
+  const [h,m] = t.split(':');
+  const n = new Date();
+  n.setHours(h, m, 0, 0);
+  return n;
+}
+function cd(t) {
+  if (!times[t]) return '--:--:--';
+  let n = new Date();
+  let d = toDate(times[t]);
+  if (d < n) d.setDate(d.getDate() + 1);
+  const s = Math.floor((d - n)/1000);
+  const h = String(Math.floor(s/3600)).padStart(2,'0');
+  const m = String(Math.floor(s%3600/60)).padStart(2,'0');
+  const x = String(s%60).padStart(2,'0');
+  return `${h}:${m}:${x}`;
+}
+
+function updateCounters() {
+  const counters = document.getElementById("counters");
+  if (!counters || counters.classList.contains("hidden")) return;
+  counters.innerHTML = `
+    <div class="card"><div class="lbl">${T("iftar")}</div><b>${cd('Maghrib')}</b></div>
+    <div class="card"><div class="lbl">${T("tarawih")}</div><b>${cd('Isha')}</b></div>
+    <div class="card"><div class="lbl">${T("imsakCd")}</div><b>${cd('Fajr')}</b></div>`;
+}
+
+setInterval(() => {
+  const n = new Date();
+  document.getElementById("clock").textContent =
+    n.toLocaleTimeString(currentLang === "ar" ? 'ar-EG' : currentLang);
+  updateCounters();
+}, 1000);
+
+// ==================== التشغيل ====================
+applyLanguage((COUNTRIES[selectedCountry] && COUNTRIES[selectedCountry].lang) || "ar");
+updateModeUI();
+if (useGps) loadByGps();
+else loadByCity();
+</script>
+</body>
+</html>
